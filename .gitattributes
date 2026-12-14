@@ -1,0 +1,4 @@
+# LF everywhere, so shell scripts run inside the Linux container on any host.
+* text=auto eol=lf
+*.png binary
+*.parquet binary

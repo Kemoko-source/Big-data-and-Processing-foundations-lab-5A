@@ -1,0 +1,81 @@
+# Inventory of /home/jovyan/data/dev
+
+### clickstream/  files=9,198  bytes=81,314,303
+  folder pattern ingest_date=9999-99-99: 9,188 files
+  folder pattern year=9999/month=99: 10 files
+  extensions: {'.parquet': 9198}
+  schema 1: 9,188 files, first ingest_date=2025-07-14/mb-00000.parquet, last ingest_date=2026-10-03/part-00000.parquet
+      event_id:string
+      session_id:string
+      customer_id:int64
+      product_id:int32
+      event_type:string
+      event_ts:timestamp[us, tz=UTC]
+      price_pesewas:int64
+      device:string
+      city:string
+      referrer:string
+      order_id:string
+      app_version:string
+  schema 2: 10 files, first year=2024/month=10/part-00000.parquet, last year=2025/month=07/part-00000.parquet
+      event_id:string
+      session_id:string
+      customer_id:int64
+      product_id:int32
+      event_type:string
+      event_ts:timestamp[us]
+      price_ghs:double
+      device:string
+      city:string
+      referrer:string
+      order_id:string
+
+### corrections/  files=1  bytes=2,553
+  folder pattern .: 1 files
+  extensions: {'.csv': 1}
+  finance_corrections.csv: header [order_id,line_no,correct_discount_ghs,reason,raised_on], 35 data lines
+
+### orders/  files=25  bytes=2,201,772
+  folder pattern export_date=9999-99-99: 25 files
+  extensions: {'.parquet': 25}
+  schema 1: 9 files, first export_date=2024-11-02/part-00000.parquet, last export_date=2025-07-02/part-00000.parquet
+      order_id:string
+      line_no:int32
+      customer_id:int64
+      product_id:int32
+      quantity:int32
+      unit_price_ghs:decimal128(12, 2)
+      discount_ghs:decimal128(12, 2)
+      promo_code:string
+      order_ts:timestamp[us]
+      channel:string
+      city:string
+      status:string
+      exported_at:timestamp[us]
+  schema 2: 16 files, first export_date=2025-08-02/part-00000.parquet, last export_date=2026-10-02/part-00000.parquet
+      order_id:string
+      line_no:int32
+      customer_id:string
+      product_id:int32
+      quantity:int32
+      unit_price_ghs:decimal128(12, 2)
+      discount_ghs:decimal128(12, 2)
+      promo_code:string
+      order_ts:timestamp[us]
+      channel:string
+      city:string
+      status:string
+      exported_at:timestamp[us]
+
+### reference/  files=2  bytes=38,558
+  folder pattern .: 2 files
+  extensions: {'.parquet': 1, '.csv': 1}
+  schema 1: 1 files, first products.parquet, last products.parquet
+      product_id:int32
+      product_name:string
+      category:string
+      subcategory:string
+      brand:string
+      list_price_ghs:decimal128(12, 2)
+      launched_on:date32[day]
+  promotions.csv: header [promo_code,promo_name,category,hero_product_id,discount_pct,starts_at_local,ends_at_local], 74 data lines

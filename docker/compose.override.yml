@@ -1,0 +1,14 @@
+# Layered on top of the provided resources/docker-compose.yml by scripts/dc.sh.
+# Changes only the image of the two services that run Spark, to the pinned Spark
+# 4.1.3 (see docker/spark/Dockerfile). Limits, ports, volumes and mounts all come
+# from the provided file, unchanged. The Pandas baseline keeps the course image:
+# it does not use Spark.
+#
+# Relative paths here resolve from the provided compose file's folder (resources/).
+services:
+  spark:
+    image: kk05a-spark:4.1.3
+    build:
+      context: ../docker/spark
+  spark-history:
+    image: kk05a-spark:4.1.3
