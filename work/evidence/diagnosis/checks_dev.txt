@@ -1,0 +1,995 @@
+# Diagnosis of /home/jovyan/data/dev
+# Spark 4.1.3, master local[4], started 2026-12-14 13:38:12 UTC
+# staged events: 2,165,073 rows at /home/jovyan/lake/scratch/diagnosis/dev/events
+# staged ol: 106,023 rows at /home/jovyan/lake/scratch/diagnosis/dev/ol
+
+## D01  Events per calendar month (event time, UTC) by platform
++-----------+-------+-------+----------+
+|event_month|v1_rows|v2_rows|total_rows|
++-----------+-------+-------+----------+
+|2024-10    |65105  |0      |65105     |
+|2024-11    |69379  |0      |69379     |
+|2024-12    |99500  |0      |99500     |
+|2025-01    |66927  |0      |66927     |
+|2025-02    |67682  |0      |67682     |
+|2025-03    |75008  |0      |75008     |
+|2025-04    |76400  |0      |76400     |
+|2025-05    |80625  |0      |80625     |
+|2025-06    |78220  |0      |78220     |
+|2025-07    |34675  |45343  |80018     |
+|2025-08    |0      |83750  |83750     |
+|2025-09    |0      |83265  |83265     |
+|2025-10    |0      |90342  |90342     |
+|2025-11    |0      |93531  |93531     |
+|2025-12    |0      |136291 |136291    |
+|2026-01    |0      |90302  |90302     |
+|2026-02    |0      |96603  |96603     |
+|2026-03    |0      |99302  |99302     |
+|2026-04    |0      |100495 |100495    |
+|2026-05    |0      |104270 |104270    |
+|2026-06    |0      |102320 |102320    |
+|2026-07    |0      |107420 |107420    |
+|2026-08    |0      |111326 |111326    |
+|2026-09    |0      |106946 |106946    |
+|2026-10    |0      |46     |46        |
++-----------+-------+-------+----------+
+
+(D01 took 5.7 s)
+
+## D02  Clickstream files and rows by file-name kind (digits replaced by N)
++--------+---------------------+-----+-------+
+|platform|file_kind            |files|rows   |
++--------+---------------------+-----+-------+
+|v1      |part-N.parquet       |10   |713521 |
+|v2      |mb-N.parquet         |8832 |249739 |
+|v2      |part-N-resend.parquet|1    |8242   |
+|v2      |part-N.parquet       |355  |1193571|
++--------+---------------------+-----+-------+
+
+(D02 took 31.0 s)
+
+## D03  Order lines per export and order month
++-----------+--------------+-----------+-----+------+
+|export_date|schema_version|order_month|lines|orders|
++-----------+--------------+-----------+-----+------+
+|2024-11-02 |v1            |2024-10    |2890 |1662  |
+|2024-12-02 |v1            |2024-11    |3228 |1855  |
+|2025-01-02 |v1            |2024-12    |4717 |2665  |
+|2025-02-02 |v1            |2025-01    |3114 |1769  |
+|2025-03-02 |v1            |2025-02    |3226 |1766  |
+|2025-04-02 |v1            |2025-03    |3534 |2020  |
+|2025-05-02 |v1            |2025-04    |3597 |2066  |
+|2025-06-02 |v1            |2025-05    |3919 |2202  |
+|2025-06-02 |v1            |2025-06    |1    |1     |
+|2025-07-02 |v1            |2025-06    |3734 |2114  |
+|2025-07-02 |v1            |2025-07    |1    |1     |
+|2025-08-02 |v2            |2025-07    |3666 |2092  |
+|2025-08-02 |v2            |2025-08    |2    |1     |
+|2025-09-02 |v2            |2025-08    |3980 |2288  |
+|2025-09-02 |v2            |2025-09    |4    |2     |
+|2025-10-02 |v2            |2025-09    |3936 |2241  |
+|2025-10-02 |v2            |2025-10    |1    |1     |
+|2025-11-02 |v2            |2025-10    |4193 |2365  |
+|2025-11-02 |v2            |2025-11    |2    |1     |
+|2025-12-02 |v2            |2025-11    |4295 |2479  |
+|2025-12-02 |v2            |2025-12    |1    |1     |
+|2026-01-02 |v2            |2025-12    |6520 |3688  |
+|2026-01-02 |v2            |2026-01    |3    |2     |
+|2026-01-05 |v2            |2025-11    |4295 |2479  |
+|2026-01-05 |v2            |2025-12    |1    |1     |
+|2026-02-02 |v2            |2026-01    |4195 |2405  |
+|2026-02-02 |v2            |2026-02    |3    |1     |
+|2026-03-02 |v2            |2026-02    |4285 |2417  |
+|2026-03-02 |v2            |2026-03    |2    |1     |
+|2026-04-02 |v2            |2026-03    |4517 |2586  |
+|2026-04-02 |v2            |2026-04    |3    |1     |
+|2026-05-02 |v2            |2026-04    |4809 |2738  |
+|2026-06-02 |v2            |2026-05    |4931 |2821  |
+|2026-07-02 |v2            |2026-06    |4829 |2775  |
+|2026-08-02 |v2            |2026-07    |5073 |2909  |
+|2026-09-02 |v2            |2026-08    |5283 |3037  |
+|2026-10-02 |v2            |2026-09    |5233 |2936  |
++-----------+--------------+-----------+-----+------+
+
+(D03 took 3.0 s)
+
+## D04  Repeated event_id within a platform: identical copies vs differing content
++--------+------------+----------+------------------------+-----------------+----------+
+|platform|repeated_ids|extra_rows|ids_all_copies_identical|ids_copies_differ|max_copies|
++--------+------------+----------+------------------------+-----------------+----------+
+|v2      |8242        |8242      |8242                    |0                |2         |
++--------+------------+----------+------------------------+-----------------+----------+
+
+(D04 took 20.4 s)
+
+## D05  Rows of repeated event_ids by file kind (where do the extra copies sit?)
++--------+---------------------+----+
+|platform|file_kind            |rows|
++--------+---------------------+----+
+|v2      |part-N-resend.parquet|8242|
+|v2      |part-N.parquet       |8242|
++--------+---------------------+----+
+
+(D05 took 12.9 s)
+
+## D06  Old/new platform overlap: same product, customer and second on both platforms (no rows = no overlap; see D07 and D36 for the boundary)
++-------+-------+-------------+-----------+----------+
+|v1_type|v2_type|matched_pairs|first_match|last_match|
++-------+-------+-------------+-----------+----------+
++-------+-------+-------------+-----------+----------+
+
+(D06 took 7.6 s)
+
+## D07  Platform boundaries: first and last event time on each
++--------+-------------------+-------------------+-------+
+|platform|first_event        |last_event         |rows   |
++--------+-------------------+-------------------+-------+
+|v1      |2024-10-01 00:01:06|2025-07-11 23:47:10|713521 |
+|v2      |2025-07-14 00:22:52|2026-10-01 00:34:56|1451552|
++--------+-------------------+-------------------+-------+
+
+(D07 took 1.4 s)
+
+## D08  Order lines in more than one export: identical, status-only change, other change
++--------------+----------+---------+-------------------+---------------------+----------+
+|repeated_lines|extra_rows|identical|status_only_changed|other_columns_changed|max_copies|
++--------------+----------+---------+-------------------+---------------------+----------+
+|4296          |4296      |3733     |563                |0                    |2         |
++--------------+----------+---------+-------------------+---------------------+----------+
+
+(D08 took 4.4 s)
+
+## D09  Status sequence of order lines seen in more than one export
++---------------------+-----+
+|status_path          |lines|
++---------------------+-----+
+|delivered > delivered|3375 |
+|pending > delivered  |511  |
+|cancelled > cancelled|230  |
+|returned > returned  |128  |
+|pending > cancelled  |33   |
+|pending > returned   |19   |
++---------------------+-----+
+
+(D09 took 4.9 s)
+
+## D10  Events outside the history window, by platform
++--------+------------+---------+-------+-------+
+|platform|before_start|after_end|no_time|rows   |
++--------+------------+---------+-------+-------+
+|v1      |0           |0        |0      |713521 |
+|v2      |0           |46       |0      |1451552|
++--------+------------+---------+-------+-------+
+
+(D10 took 2.0 s)
+
+## D11  Old platform: folder month vs event month
++-----------+------------+-----------+-----+
+|folder_year|folder_month|event_month|rows |
++-----------+------------+-----------+-----+
+|2024       |10          |2024-10    |64829|
+|2024       |11          |2024-10    |276  |
+|2024       |11          |2024-11    |68977|
+|2024       |12          |2024-11    |402  |
+|2024       |12          |2024-12    |99208|
+|2025       |1           |2024-12    |292  |
+|2025       |1           |2025-01    |66657|
+|2025       |2           |2025-01    |270  |
+|2025       |2           |2025-02    |67338|
+|2025       |3           |2025-02    |344  |
+|2025       |3           |2025-03    |74629|
+|2025       |4           |2025-03    |379  |
+|2025       |4           |2025-04    |75919|
+|2025       |5           |2025-04    |481  |
+|2025       |5           |2025-05    |80266|
+|2025       |6           |2025-05    |359  |
+|2025       |6           |2025-06    |77809|
+|2025       |7           |2025-06    |411  |
+|2025       |7           |2025-07    |34675|
++-----------+------------+-----------+-----+
+
+(D11 took 3.1 s)
+
+## D12  New platform: days from event date to ingest date
++--------+-------+
+|lag_days|rows   |
++--------+-------+
+|0       |1259720|
+|1       |157084 |
+|2       |21133  |
+|3       |5373   |
+|4       |2949   |
+|5       |2884   |
+|6       |2407   |
+|7       |2      |
++--------+-------+
+
+(D12 took 2.4 s)
+
+## D13  Hour of day of events (UTC), by platform: does the old platform look shifted?
++--------+-------+-------+
+|hour_utc|v1_rows|v2_rows|
++--------+-------+-------+
+|0       |10112  |20469  |
+|1       |6019   |13145  |
+|2       |4323   |8205   |
+|3       |3087   |6150   |
+|4       |2735   |6472   |
+|5       |4974   |10124  |
+|6       |10646  |19900  |
+|7       |18104  |36241  |
+|8       |23941  |53195  |
+|9       |30488  |64730  |
+|10      |38616  |80334  |
+|11      |43271  |88094  |
+|12      |44078  |96722  |
+|13      |44240  |93275  |
+|14      |36254  |77043  |
+|15      |34643  |71436  |
+|16      |37012  |73111  |
+|17      |38972  |79329  |
+|18      |47953  |95787  |
+|19      |57457  |113033 |
+|20      |61252  |119020 |
+|21      |56174  |107168 |
+|22      |38745  |78594  |
+|23      |20425  |39975  |
++--------+-------+-------+
+
+(D13 took 2.6 s)
+
+## D14  Order times: range, outside the window, exported before ordered
++--------------+-------------------+-------------------+------------+---------+-----------------------+-------+-----+
+|schema_version|first_order        |last_order         |before_start|after_end|exported_before_ordered|no_time|lines|
++--------------+-------------------+-------------------+------------+---------+-----------------------+-------+-----+
+|v1            |2024-10-01 00:53:56|2025-07-01 00:14:42|0           |0        |0                      |0      |31961|
+|v2            |2025-07-01 00:18:45|2026-09-30 23:55:32|0           |0        |0                      |0      |74062|
++--------------+-------------------+-------------------+------------+---------+-----------------------+-------+-----+
+
+(D14 took 0.6 s)
+
+## D15  Event column values by platform (type, device, referrer, city)
++--------+----------+-----------+-------+
+|platform|col       |value      |rows   |
++--------+----------+-----------+-------+
+|v1      |city      |Accra      |275688 |
+|v2      |city      |Accra      |556026 |
+|v1      |city      |Cape Coast |35245  |
+|v2      |city      |Cape Coast |71435  |
+|v1      |city      |Ho         |28497  |
+|v2      |city      |Ho         |60046  |
+|v1      |city      |Koforidua  |27991  |
+|v2      |city      |Koforidua  |56314  |
+|v1      |city      |Kumasi     |116825 |
+|v2      |city      |Kumasi     |245841 |
+|v1      |city      |Lagos      |37109  |
+|v2      |city      |Lagos      |72437  |
+|v1      |city      |Sunyani    |28555  |
+|v2      |city      |Sunyani    |58261  |
+|v1      |city      |Takoradi   |49744  |
+|v2      |city      |Takoradi   |101325 |
+|v1      |city      |Tamale     |42385  |
+|v2      |city      |Tamale     |86016  |
+|v1      |city      |Tema       |71482  |
+|v2      |city      |Tema       |143851 |
+|v1      |device    |android    |309525 |
+|v2      |device    |android    |626052 |
+|v1      |device    |desktop    |124136 |
+|v2      |device    |desktop    |253120 |
+|v1      |device    |ios        |81400  |
+|v2      |device    |ios        |166073 |
+|v1      |device    |mobile_web |198460 |
+|v2      |device    |mobile_web |406307 |
+|v2      |event_type|add_to_cart|148089 |
+|v1      |event_type|cart_add   |72714  |
+|v1      |event_type|page_view  |534569 |
+|v1      |event_type|purchase   |33537  |
+|v2      |event_type|purchase   |68589  |
+|v1      |event_type|search     |44708  |
+|v2      |event_type|search     |90811  |
+|v2      |event_type|view       |1086982|
+|v1      |event_type|wishlist   |27993  |
+|v2      |event_type|wishlist   |57081  |
+|v1      |referrer  |direct     |242495 |
+|v2      |referrer  |direct     |495504 |
+|v1      |referrer  |email      |28676  |
+|v2      |referrer  |email      |58545  |
+|v1      |referrer  |facebook   |85437  |
+|v2      |referrer  |facebook   |175908 |
+|v1      |referrer  |google     |170744 |
+|v2      |referrer  |google     |345896 |
+|v1      |referrer  |instagram  |64405  |
+|v2      |referrer  |instagram  |129016 |
+|v1      |referrer  |tiktok     |35503  |
+|v2      |referrer  |tiktok     |72585  |
+|v1      |referrer  |whatsapp   |86261  |
+|v2      |referrer  |whatsapp   |174098 |
++--------+----------+-----------+-------+
+
+(D15 took 7.3 s)
+
+## D16  Order column values by schema version (channel, status, city)
++--------------+-------+----------+-----+
+|schema_version|col    |value     |lines|
++--------------+-------+----------+-----+
+|v1            |channel|app       |13882|
+|v2            |channel|app       |31832|
+|v1            |channel|web       |14858|
+|v2            |channel|web       |34828|
+|v1            |channel|whatsapp  |3221 |
+|v2            |channel|whatsapp  |7402 |
+|v1            |city   |Accra     |12472|
+|v2            |city   |Accra     |28241|
+|v1            |city   |Cape Coast|1454 |
+|v2            |city   |Cape Coast|3415 |
+|v1            |city   |Ho        |1471 |
+|v2            |city   |Ho        |3505 |
+|v1            |city   |Koforidua |1182 |
+|v2            |city   |Koforidua |2889 |
+|v1            |city   |Kumasi    |5216 |
+|v2            |city   |Kumasi    |12543|
+|v1            |city   |Lagos     |1637 |
+|v2            |city   |Lagos     |3624 |
+|v1            |city   |Sunyani   |1259 |
+|v2            |city   |Sunyani   |3051 |
+|v1            |city   |Takoradi  |2229 |
+|v2            |city   |Takoradi  |4934 |
+|v1            |city   |Tamale    |1930 |
+|v2            |city   |Tamale    |4376 |
+|v1            |city   |Tema      |3111 |
+|v2            |city   |Tema      |7484 |
+|v1            |status |cancelled |1813 |
+|v2            |status |cancelled |3974 |
+|v1            |status |delivered |25458|
+|v2            |status |delivered |59836|
+|v1            |status |pending   |3656 |
+|v2            |status |pending   |7949 |
+|v1            |status |returned  |1034 |
+|v2            |status |returned  |2303 |
++--------------+-------+----------+-----+
+
+(D16 took 0.6 s)
+
+## D17  Missing values per event column, by platform
++--------+-------+--------+----------+-----------+----------+----------+--------+-----+------+----+--------+--------+-----------+
+|platform|rows   |event_id|session_id|customer_id|product_id|event_type|event_ts|price|device|city|referrer|order_id|app_version|
++--------+-------+--------+----------+-----------+----------+----------+--------+-----+------+----+--------+--------+-----------+
+|v1      |713521 |0       |0         |223708     |44708     |0         |0       |44708|0     |0   |0       |679984  |713521     |
+|v2      |1451552|0       |0         |0          |90811     |0         |0       |90811|0     |0   |0       |1382963 |659427     |
++--------+-------+--------+----------+-----------+----------+----------+--------+-----+------+----+--------+--------+-----------+
+
+(D17 took 3.5 s)
+
+## D18  Missing values per order-line column, by schema version
++--------------+-----+--------+-------+-----------+----------+--------+----------+--------+----------+--------+-------+----+------+
+|schema_version|lines|order_id|line_no|customer_id|product_id|quantity|unit_price|discount|promo_code|order_ts|channel|city|status|
++--------------+-----+--------+-------+-----------+----------+--------+----------+--------+----------+--------+-------+----+------+
+|v1            |31961|0       |0      |0          |0         |0       |0         |0       |29965     |0       |0      |0   |0     |
+|v2            |74062|0       |0      |0          |0         |0       |0         |0       |69094     |0       |0      |0   |0     |
++--------------+-----+--------+-------+-----------+----------+--------+----------+--------+----------+--------+-------+----+------+
+
+(D18 took 0.8 s)
+
+## D19  Customer id formats: events and order lines
++------+-------+--------+------+
+|source|version|id_shape|rows  |
++------+-------+--------+------+
+|events|v1     |999999  |326426|
+|events|v1     |NULL    |223708|
+|events|v1     |99999   |146666|
+|events|v1     |9999    |15213 |
+|events|v1     |999     |1413  |
+|events|v1     |99      |95    |
+|events|v2     |999999  |663182|
+|events|v2     |9       |452737|
+|events|v2     |99999   |301136|
+|events|v2     |9999    |30835 |
+|events|v2     |999     |3332  |
+|events|v2     |99      |330   |
+|orders|v1     |999999  |21464 |
+|orders|v1     |99999   |9425  |
+|orders|v1     |9999    |987   |
+|orders|v1     |999     |81    |
+|orders|v1     |99      |4     |
+|orders|v2     |C9999999|74062 |
++------+-------+--------+------+
+
+(D19 took 4.4 s)
+
+## D20  Do new-format order customer ids (C + digits) match old numeric ids?
++------------+------------+---------------------------+-------------------------------+------------------+
+|v1_customers|v2_customers|v2_numeric_part_found_in_v1|v2_numeric_part_found_in_events|v1_found_in_events|
++------------+------------+---------------------------+-------------------------------+------------------+
+|16531       |34137       |3328                       |34137                          |16531             |
++------------+------------+---------------------------+-------------------------------+------------------+
+
+(D20 took 4.4 s)
+
+## D21  Event price vs product list price, by platform and event type
++--------+-----------+-------+-----------+--------+---------+------------+---------+--------------+---------------+
+|platform|event_type |rows   |equals_list|no_price|min_ratio|median_ratio|max_ratio|ratio_over_1_5|ratio_under_0_5|
++--------+-----------+-------+-----------+--------+---------+------------+---------+--------------+---------------+
+|v1      |cart_add   |72714  |66969      |0       |0.000    |1.000       |1.000    |0             |65             |
+|v1      |page_view  |534569 |493006     |0       |0.000    |1.000       |1.000    |0             |178            |
+|v1      |purchase   |33537  |30870      |0       |0.000    |1.000       |1.000    |0             |65             |
+|v1      |wishlist   |27993  |25851      |0       |0.600    |1.000       |1.000    |0             |0              |
+|v2      |add_to_cart|148089 |137568     |0       |0.000    |1.000       |1.000    |0             |158            |
+|v2      |purchase   |68589  |63748      |0       |0.000    |1.000       |1.000    |0             |158            |
+|v2      |view       |1086982|1010295    |0       |0.000    |1.000       |1.000    |0             |405            |
+|v2      |wishlist   |57081  |52960      |0       |0.600    |1.000       |1.000    |0             |0              |
++--------+-----------+-------+-----------+--------+---------+------------+---------+--------------+---------------+
+
+(D21 took 10.1 s)
+
+## D22  Order-line amounts: impossible or suspicious values
++--------------+-----+----------------+------------------+-----------------+-------------------+-----------------------+---------------+---------------+-------+
+|schema_version|lines|qty_zero_or_less|price_zero_or_less|discount_negative|discount_over_gross|price_differs_from_list|min_price_ratio|max_price_ratio|max_qty|
++--------------+-----+----------------+------------------+-----------------+-------------------+-----------------------+---------------+---------------+-------+
+|v1            |31961|0               |61                |0                |0                  |61                     |0.000          |1.000          |200    |
+|v2            |74062|0               |179               |0                |0                  |179                    |0.000          |1.000          |200    |
++--------------+-----+----------------+------------------+-----------------+-------------------+-----------------------+---------------+---------------+-------+
+
+(D22 took 1.3 s)
+
+## D23  Promo code vs discount, by channel and schema version (latest copy of each line)
++--------------+--------+-----------+-------------------------+---------------------+-----+
+|schema_version|channel |promo_lines|promo_lines_zero_discount|no_promo_but_discount|lines|
++--------------+--------+-----------+-------------------------+---------------------+-----+
+|v1            |app     |813        |28                       |0                    |13882|
+|v1            |web     |1006       |26                       |0                    |14858|
+|v1            |whatsapp|177        |7                        |0                    |3221 |
+|v2            |app     |1937       |102                      |0                    |30015|
+|v2            |web     |2059       |72                       |0                    |32811|
+|v2            |whatsapp|435        |16                       |0                    |6940 |
++--------------+--------+-----------+-------------------------+---------------------+-----+
+
+(D23 took 2.2 s)
+
+## D24  Product ids that are not in the catalogue (missing product ids counted apart, by type)
++------+-------+----------+---------------+--------------------+------------------+
+|source|version|event_type|unknown_id_rows|distinct_unknown_ids|no_product_id_rows|
++------+-------+----------+---------------+--------------------+------------------+
+|events|v1     |search    |0              |0                   |44708             |
+|events|v2     |search    |0              |0                   |90811             |
++------+-------+----------+---------------+--------------------+------------------+
+
+(D24 took 1.9 s)
+
+## D25  Promo codes on order lines vs the promotion calendar (latest copy of each line)
++--------------------+-------------------------+------------------------------+-----+
+|timing              |product_in_promo_category|product_outside_promo_category|lines|
++--------------------+-------------------------+------------------------------+-----+
+|after window        |715                      |4                             |719  |
+|code not in calendar|0                        |0                             |223  |
+|inside window       |4963                     |522                           |5485 |
++--------------------+-------------------------+------------------------------+-----+
+
+(D25 took 2.3 s)
+
+## D26  Event order_ids vs exported orders
++--------+---------------+---------------+-------------+
+|platform|event_order_ids|found_in_orders|not_in_orders|
++--------+---------------+---------------+-------------+
+|v1      |19016          |19016          |0            |
+|v2      |38893          |38893          |0            |
++--------+---------------+---------------+-------------+
+
+(D26 took 2.2 s)
+
+## D27  Exported orders with no event carrying their order_id, by order month
++-----------+------+--------+
+|order_month|orders|no_event|
++-----------+------+--------+
+|2024-10    |1662  |0       |
+|2024-11    |1855  |0       |
+|2024-12    |2665  |0       |
+|2025-01    |1769  |0       |
+|2025-02    |1766  |0       |
+|2025-03    |2020  |0       |
+|2025-04    |2066  |0       |
+|2025-05    |2202  |0       |
+|2025-06    |2115  |0       |
+|2025-07    |2093  |0       |
+|2025-08    |2289  |0       |
+|2025-09    |2243  |0       |
+|2025-10    |2366  |0       |
+|2025-11    |2480  |0       |
+|2025-12    |3689  |0       |
+|2026-01    |2407  |0       |
+|2026-02    |2418  |0       |
+|2026-03    |2587  |0       |
+|2026-04    |2739  |0       |
+|2026-05    |2821  |0       |
+|2026-06    |2775  |0       |
+|2026-07    |2909  |0       |
+|2026-08    |3037  |0       |
+|2026-09    |2936  |0       |
++-----------+------+--------+
+
+(D27 took 2.1 s)
+
+## D28  Promotion calendar: parse failures, duplicates, durations, bad windows
++----+--------------+--------------+--------------------+-----------+-----------+-------+-------+-------------------+-------------------+
+|rows|unparsed_lines|distinct_codes|ends_not_after_start|min_minutes|max_minutes|min_pct|max_pct|first_start        |last_end           |
++----+--------------+--------------+--------------------+-----------+-----------+-------+-------+-------------------+-------------------+
+|74  |0             |74            |0                   |120.0      |1440.0     |10     |40     |2024-10-07 20:00:00|2026-09-20 14:00:00|
++----+--------------+--------------+--------------------+-----------+-----------+-------+-------+-------------------+-------------------+
+
+(D28 took 0.4 s)
+
+## D29  Promotion calendar: rows that are not a two-hour window, or failed to parse
++----------+------------+--------+---------------+------------+-------------------+-------------------+--------+
+|promo_code|promo_name  |category|hero_product_id|discount_pct|starts_at_local    |ends_at_local      |_corrupt|
++----------+------------+--------+---------------+------------+-------------------+-------------------+--------+
+|BLACKFRI24|Black Friday|ALL     |10043          |20          |2024-11-29 00:00:00|2024-11-30 00:00:00|NULL    |
+|BLACKFRI25|Black Friday|ALL     |10043          |20          |2025-11-28 00:00:00|2025-11-29 00:00:00|NULL    |
++----------+------------+--------+---------------+------------+-------------------+-------------------+--------+
+
+(D29 took 0.2 s)
+
+## D30  Promotion calendar: overlapping windows, unknown hero products or categories
++--------------------------------+---+
+|item                            |n  |
++--------------------------------+---+
+|overlapping pairs               |0  |
+|hero product not in catalogue   |0  |
+|category not in catalogue       |2  |
+|hero product in another category|2  |
++--------------------------------+---+
+
+(D30 took 1.4 s)
+
+## D31  Finance corrections: parse failures and reasons
++-----------------------------------------+----+--------------+------------+-----------+
+|reason                                   |rows|unparsed_lines|first_raised|last_raised|
++-----------------------------------------+----+--------------+------------+-----------+
+|promo discount not recorded on app orders|30  |0             |2026-09-18  |2026-09-18 |
+|customer complaint refund                |5   |0             |2026-09-18  |2026-09-18 |
++-----------------------------------------+----+--------------+------------+-----------+
+
+(D31 took 0.6 s)
+
+## D32  Finance corrections: unparsed lines in full
++--------+
+|_corrupt|
++--------+
++--------+
+
+(D32 took 0.1 s)
+
+## D33  Finance corrections vs order lines: does each correction find exactly one line?
++-----------------------------------------+----+----------+------------------------+---------------+-----------------------+
+|reason                                   |rows|line_found|order_found_line_missing|order_not_found|line_in_several_exports|
++-----------------------------------------+----+----------+------------------------+---------------+-----------------------+
+|promo discount not recorded on app orders|30  |30        |0                       |0              |0                      |
+|customer complaint refund                |5   |0         |0                       |5              |0                      |
++-----------------------------------------+----+----------+------------------------+---------------+-----------------------+
+
+(D33 took 1.6 s)
+
+## D34  Finance corrections listed more than once for the same line
++--------------+-------------------+------------------+--------+
+|repeated_lines|same_value_repeated|conflicting_values|max_rows|
++--------------+-------------------+------------------+--------+
+|2             |2                  |0                 |2       |
++--------------+-------------------+------------------+--------+
+
+(D34 took 0.5 s)
+
+## D35  Finance corrections vs the line they correct (latest copy): no-ops and impossible values
++-----------------------------------------+-------+---------------+--------+----------+-------------------+-------------------+
+|reason                                   |matched|same_as_current|negative|over_gross|raised_before_order|discount_change_ghs|
++-----------------------------------------+-------+---------------+--------+----------+-------------------+-------------------+
+|promo discount not recorded on app orders|30     |0              |0       |0         |0                  |2303.50            |
++-----------------------------------------+-------+---------------+--------+----------+-------------------+-------------------+
+
+(D35 took 1.7 s)
+
+## D36  Platform switch-over: events and orders per day, 5 to 20 July 2025
++----------+---------+---------+------+
+|day       |v1_events|v2_events|orders|
++----------+---------+---------+------+
+|2025-07-05|4915     |0        |131   |
+|2025-07-06|2601     |0        |64    |
+|2025-07-07|2649     |0        |62    |
+|2025-07-08|2367     |0        |65    |
+|2025-07-09|4243     |0        |120   |
+|2025-07-10|2702     |0        |56    |
+|2025-07-11|4717     |0        |118   |
+|2025-07-12|0        |0        |2     |
+|2025-07-13|0        |0        |0     |
+|2025-07-14|0        |2870     |73    |
+|2025-07-15|0        |2817     |56    |
+|2025-07-16|0        |2643     |65    |
+|2025-07-17|0        |2328     |69    |
+|2025-07-18|0        |2427     |71    |
+|2025-07-19|0        |2674     |64    |
+|2025-07-20|0        |2087     |52    |
++----------+---------+---------+------+
+
+(D36 took 3.1 s)
+
+## D37  Customer ids of 0 or missing, by platform and event type
++--------+-----------+-------------+-------------+-------+
+|platform|event_type |customer_null|customer_zero|rows   |
++--------+-----------+-------------+-------------+-------+
+|v1      |cart_add   |15674        |0            |72714  |
+|v1      |page_view  |178835       |0            |534569 |
+|v1      |purchase   |0            |0            |33537  |
+|v1      |search     |18027        |0            |44708  |
+|v1      |wishlist   |11172        |0            |27993  |
+|v2      |add_to_cart|0            |31836        |148089 |
+|v2      |purchase   |0            |0            |68589  |
+|v2      |search     |0            |36097        |90811  |
+|v2      |view       |0            |361934       |1086982|
+|v2      |wishlist   |0            |22820        |57081  |
++--------+-----------+-------------+-------------+-------+
+
+(D37 took 1.9 s)
+
+## D38  Order lines priced at zero: by product, status and promo
++----------+----------------------------+---------+--------------+---------+---------+-----+-------------------+-------------------+
+|product_id|product_name                |category |list_price_ghs|status   |has_promo|lines|first_order        |last_order         |
++----------+----------------------------+---------+--------------+---------+---------+-----+-------------------+-------------------+
+|11038     |Voltic Snack V135           |Groceries|3.50          |delivered|true     |5    |2025-01-20 20:31:22|2026-02-19 11:01:55|
+|11168     |Frytol Dairy V265           |Groceries|19.00         |delivered|true     |4    |2024-12-08 18:11:15|2026-05-23 13:25:40|
+|10933     |Ideal Beverage U30          |Groceries|4.30          |delivered|true     |3    |2025-12-17 13:32:54|2026-06-03 21:22:03|
+|11188     |Ideal Snack P285            |Groceries|15.50         |delivered|true     |3    |2024-10-17 10:59:37|2025-11-21 14:32:32|
+|11100     |Milo Rice F197              |Groceries|289.99        |delivered|true     |3    |2024-11-02 18:41:09|2026-03-17 18:41:42|
+|10975     |Milo Beverage K72           |Groceries|11.40         |delivered|true     |3    |2025-08-07 12:59:16|2026-06-14 10:41:04|
+|10935     |Milo Canned Good W32        |Groceries|47.99         |delivered|true     |3    |2026-01-14 22:35:31|2026-05-24 21:19:24|
+|11074     |Milo Snack F171             |Groceries|8.50          |delivered|true     |2    |2025-05-18 21:21:25|2026-08-27 10:26:35|
+|11040     |Gino Rice X137              |Groceries|344.99        |delivered|true     |2    |2025-05-18 23:41:15|2026-06-03 21:54:38|
+|10991     |Ideal Cooking Oil A88       |Groceries|173.99        |delivered|true     |2    |2025-06-03 22:58:39|2026-04-11 22:15:17|
+|11071     |Ideal Beverage C168         |Groceries|6.10          |delivered|true     |2    |2025-01-03 10:11:15|2026-07-12 11:55:08|
+|11154     |Milo Rice H251              |Groceries|386.99        |delivered|true     |2    |2025-07-11 14:58:08|2026-03-17 18:31:21|
+|11124     |Milo Rice D221              |Groceries|149.99        |delivered|true     |2    |2026-02-22 20:39:06|2026-09-19 22:06:31|
+|11001     |Voltic Canned Good K98      |Groceries|38.99         |delivered|true     |2    |2025-02-22 21:51:14|2025-10-02 12:55:44|
+|11194     |Tasty Tom Snack V291        |Groceries|10.50         |delivered|true     |2    |2025-08-07 13:11:56|2026-07-12 11:58:25|
+|10964     |Frytol Dairy Z61            |Groceries|7.70          |delivered|true     |2    |2025-04-02 22:59:17|2026-04-11 21:14:05|
+|11101     |Ideal Beverage G198         |Groceries|50.99         |delivered|true     |2    |2026-09-04 10:40:58|2026-09-20 13:54:34|
+|10976     |Fanmilk Dairy L73           |Groceries|36.99         |delivered|true     |2    |2025-02-22 22:00:00|2026-03-30 19:04:26|
+|11023     |Royal Aroma Beverage G120   |Groceries|14.60         |delivered|true     |2    |2025-02-22 21:46:48|2026-09-04 11:43:12|
+|11161     |Fanmilk Beverage O258       |Groceries|6.90          |delivered|true     |2    |2025-09-14 23:04:43|2026-03-17 19:57:59|
+|11187     |Gino Canned Good O284       |Groceries|10.30         |delivered|true     |2    |2024-12-11 11:25:38|2026-07-11 10:27:27|
+|11132     |Gino Dairy L229             |Groceries|51.99         |delivered|true     |2    |2024-11-13 10:49:01|2025-11-21 13:38:02|
+|11025     |Fanmilk Canned Good I122    |Groceries|10.60         |delivered|true     |2    |2026-01-01 21:36:04|2026-07-17 13:31:27|
+|11200     |Gino Snack B297             |Groceries|11.80         |delivered|true     |2    |2025-08-23 20:03:49|2026-02-19 12:00:12|
+|10917     |Gino Canned Good E14        |Groceries|10.80         |delivered|true     |2    |2025-11-28 20:28:45|2026-09-04 11:12:52|
+|10968     |Gino Rice D65               |Groceries|355.99        |delivered|true     |2    |2025-02-09 12:14:50|2025-05-18 22:15:56|
+|11080     |Voltic Snack L177           |Groceries|12.40         |delivered|true     |2    |2025-10-15 20:20:18|2026-06-24 21:12:31|
+|11155     |Milo Beverage I252          |Groceries|28.99         |delivered|true     |2    |2025-06-03 22:55:26|2026-06-14 10:49:20|
+|11044     |Fanmilk Snack B141          |Groceries|42.99         |delivered|true     |2    |2025-06-29 20:58:32|2025-07-05 21:20:37|
+|11177     |Voltic Cooking Oil E274     |Groceries|227.99        |delivered|true     |2    |2025-10-31 20:55:39|2026-07-11 11:09:45|
+|11098     |Voltic Snack D195           |Groceries|12.60         |delivered|true     |2    |2026-06-03 20:23:18|2026-07-17 12:16:32|
+|11096     |Fanmilk Dairy B193          |Groceries|7.90          |delivered|true     |2    |2025-01-20 20:11:31|2025-05-21 10:22:13|
+|10980     |Fanmilk Rice P77            |Groceries|71.99         |delivered|true     |2    |2026-01-14 23:46:37|2026-09-19 21:02:37|
+|11058     |Ideal Rice P155             |Groceries|183.99        |delivered|true     |2    |2025-05-15 21:57:45|2026-04-11 22:34:36|
+|11121     |Gino Canned Good A218       |Groceries|23.99         |delivered|true     |2    |2025-09-14 22:04:58|2026-06-03 20:41:49|
+|11159     |Royal Aroma Cooking Oil M256|Groceries|44.99         |delivered|true     |2    |2026-07-17 13:59:57|2026-08-08 12:03:57|
+|11109     |Royal Aroma Canned Good O206|Groceries|14.20         |delivered|true     |2    |2024-10-07 21:48:00|2026-03-17 18:12:48|
+|10983     |Milo Canned Good S80        |Groceries|39.99         |delivered|true     |2    |2026-07-12 11:18:32|2026-09-20 12:43:23|
+|10990     |Frytol Snack Z87            |Groceries|22.99         |delivered|true     |2    |2024-10-17 11:39:34|2025-09-25 21:15:35|
+|11034     |Royal Aroma Rice R131       |Groceries|190.99        |pending  |true     |2    |2025-01-29 20:06:00|2025-10-31 19:43:46|
+|10970     |Royal Aroma Dairy F67       |Groceries|40.99         |delivered|true     |2    |2025-06-21 20:05:15|2026-02-25 20:20:34|
+|11035     |Tasty Tom Beverage S132     |Groceries|21.99         |delivered|true     |2    |2024-11-13 10:38:25|2026-05-23 13:12:42|
+|10972     |Ideal Snack H69             |Groceries|4.00          |delivered|true     |2    |2025-06-03 22:10:31|2025-12-03 20:35:16|
+|10936     |Milo Snack X33              |Groceries|21.99         |delivered|true     |2    |2026-02-19 11:12:03|2026-06-14 11:00:00|
+|10960     |Royal Aroma Snack V57       |Groceries|8.70          |pending  |true     |1    |2026-02-25 19:54:01|2026-02-25 19:54:01|
+|11064     |Milo Rice V161              |Groceries|230.99        |delivered|true     |1    |2025-11-28 08:57:02|2025-11-28 08:57:02|
+|11086     |Frytol Snack R183           |Groceries|19.90         |delivered|true     |1    |2025-11-21 12:49:08|2025-11-21 12:49:08|
+|10942     |Milo Snack D39              |Groceries|12.00         |pending  |true     |1    |2025-10-31 18:50:10|2025-10-31 18:50:10|
+|11068     |Tasty Tom Snack Z165        |Groceries|22.99         |delivered|true     |1    |2025-06-21 20:33:56|2025-06-21 20:33:56|
+|10995     |Frytol Canned Good E92      |Groceries|23.99         |delivered|true     |1    |2026-01-01 23:31:28|2026-01-01 23:31:28|
+|10947     |Ideal Canned Good I44       |Groceries|64.99         |delivered|true     |1    |2025-11-28 17:02:41|2025-11-28 17:02:41|
+|10926     |Voltic Rice N23             |Groceries|309.99        |delivered|true     |1    |2025-11-16 20:40:08|2025-11-16 20:40:08|
+|11181     |Frytol Canned Good I278     |Groceries|34.99         |delivered|true     |1    |2026-04-11 22:38:52|2026-04-11 22:38:52|
+|11018     |Milo Dairy B115             |Groceries|77.99         |delivered|true     |1    |2024-11-20 13:11:33|2024-11-20 13:11:33|
+|10997     |Gino Cooking Oil G94        |Groceries|237.99        |cancelled|true     |1    |2025-10-02 11:23:22|2025-10-02 11:23:22|
+|11086     |Frytol Snack R183           |Groceries|19.90         |pending  |true     |1    |2026-08-27 11:07:38|2026-08-27 11:07:38|
+|10971     |Fanmilk Canned Good G68     |Groceries|23.99         |delivered|true     |1    |2025-05-21 12:19:23|2025-05-21 12:19:23|
+|11172     |Ideal Rice Z269             |Groceries|309.99        |delivered|true     |1    |2025-11-28 23:12:47|2025-11-28 23:12:47|
+|11175     |Royal Aroma Canned Good C272|Groceries|13.20         |pending  |true     |1    |2024-11-29 03:35:49|2024-11-29 03:35:49|
+|11196     |Ideal Rice X293             |Groceries|220.99        |delivered|true     |1    |2026-07-11 10:13:26|2026-07-11 10:13:26|
+|10919     |Gino Cooking Oil G16        |Groceries|40.99         |delivered|true     |1    |2026-04-11 21:22:23|2026-04-11 21:22:23|
+|11142     |Royal Aroma Rice V239       |Groceries|212.99        |pending  |true     |1    |2026-08-27 10:01:56|2026-08-27 10:01:56|
+|11049     |Milo Canned Good G146       |Groceries|18.50         |cancelled|true     |1    |2025-11-19 21:22:04|2025-11-19 21:22:04|
+|10915     |Milo Beverage C12           |Groceries|20.99         |delivered|true     |1    |2026-05-23 13:50:57|2026-05-23 13:50:57|
+|11098     |Voltic Snack D195           |Groceries|12.60         |pending  |true     |1    |2025-12-30 19:26:38|2025-12-30 19:26:38|
+|11127     |Gino Canned Good G224       |Groceries|43.99         |delivered|true     |1    |2025-05-21 11:26:22|2025-05-21 11:26:22|
+|10919     |Gino Cooking Oil G16        |Groceries|40.99         |pending  |true     |1    |2026-08-27 11:51:21|2026-08-27 11:51:21|
+|10920     |Royal Aroma Rice H17        |Groceries|164.99        |delivered|true     |1    |2026-06-24 20:43:01|2026-06-24 20:43:01|
+|11067     |Ideal Canned Good Y164      |Groceries|22.99         |cancelled|true     |1    |2026-03-17 20:39:05|2026-03-17 20:39:05|
+|10981     |Voltic Beverage Q78         |Groceries|74.99         |delivered|true     |1    |2026-09-19 22:29:12|2026-09-19 22:29:12|
+|11016     |Milo Rice Z113              |Groceries|403.99        |delivered|true     |1    |2024-12-03 21:19:40|2024-12-03 21:19:40|
+|10977     |Voltic Canned Good M74      |Groceries|40.99         |delivered|true     |1    |2025-09-14 22:50:27|2025-09-14 22:50:27|
+|10934     |Fanmilk Dairy V31           |Groceries|83.99         |delivered|true     |1    |2026-05-15 13:07:55|2026-05-15 13:07:55|
+|10930     |Ideal Snack R27             |Groceries|20.99         |delivered|true     |1    |2026-08-27 11:18:20|2026-08-27 11:18:20|
+|10920     |Royal Aroma Rice H17        |Groceries|164.99        |returned |true     |1    |2025-11-28 05:07:28|2025-11-28 05:07:28|
+|10960     |Royal Aroma Snack V57       |Groceries|8.70          |delivered|true     |1    |2025-11-28 06:16:00|2025-11-28 06:16:00|
+|11135     |Royal Aroma Cooking Oil O232|Groceries|55.99         |delivered|true     |1    |2025-04-11 22:02:05|2025-04-11 22:02:05|
+|10956     |Fanmilk Rice R53            |Groceries|83.99         |delivered|true     |1    |2026-09-20 12:42:42|2026-09-20 12:42:42|
+|11185     |Royal Aroma Beverage M282   |Groceries|23.99         |pending  |true     |1    |2026-03-30 20:03:17|2026-03-30 20:03:17|
+|11029     |Fanmilk Beverage M126       |Groceries|5.00          |delivered|true     |1    |2026-03-28 21:50:10|2026-03-28 21:50:10|
+|11005     |Royal Aroma Beverage O102   |Groceries|20.99         |delivered|true     |1    |2026-09-19 21:30:23|2026-09-19 21:30:23|
+|11118     |Ideal Rice X215             |Groceries|380.99        |delivered|true     |1    |2025-07-11 13:26:53|2025-07-11 13:26:53|
+|10925     |Milo Cooking Oil M22        |Groceries|65.99         |delivered|true     |1    |2025-04-11 21:38:22|2025-04-11 21:38:22|
+|11024     |Ideal Dairy H121            |Groceries|81.99         |cancelled|true     |1    |2024-11-02 18:46:18|2024-11-02 18:46:18|
+|10927     |Frytol Beverage O24         |Groceries|10.40         |cancelled|true     |1    |2026-05-15 13:44:56|2026-05-15 13:44:56|
+|11073     |Fanmilk Canned Good E170    |Groceries|15.90         |delivered|true     |1    |2026-09-04 10:07:21|2026-09-04 10:07:21|
+|11166     |Frytol Rice T263            |Groceries|255.99        |delivered|true     |1    |2025-09-14 22:12:00|2025-09-14 22:12:00|
+|10978     |Fanmilk Snack N75           |Groceries|17.80         |pending  |true     |1    |2026-03-30 18:23:53|2026-03-30 18:23:53|
+|11112     |Fanmilk Rice R209           |Groceries|171.99        |delivered|true     |1    |2025-01-20 20:13:55|2025-01-20 20:13:55|
+|11139     |Ideal Canned Good S236      |Groceries|15.60         |delivered|true     |1    |2026-08-27 11:48:33|2026-08-27 11:48:33|
+|10984     |Fanmilk Snack T81           |Groceries|5.70          |returned |true     |1    |2025-11-16 20:30:34|2025-11-16 20:30:34|
+|11088     |Royal Aroma Rice T185       |Groceries|127.99        |delivered|true     |1    |2026-07-11 11:11:07|2026-07-11 11:11:07|
+|11017     |Frytol Beverage A114        |Groceries|49.99         |pending  |true     |1    |2026-08-27 10:31:34|2026-08-27 10:31:34|
+|11043     |Milo Canned Good A140       |Groceries|45.99         |delivered|true     |1    |2025-10-02 11:15:03|2025-10-02 11:15:03|
+|11039     |Gino Cooking Oil W136       |Groceries|111.99        |pending  |true     |1    |2024-11-29 21:10:58|2024-11-29 21:10:58|
+|11120     |Ideal Dairy Z217            |Groceries|6.20          |delivered|true     |1    |2026-09-04 11:15:07|2026-09-04 11:15:07|
+|11051     |Fanmilk Cooking Oil I148    |Groceries|71.99         |delivered|true     |1    |2026-06-03 21:15:06|2026-06-03 21:15:06|
+|10977     |Voltic Canned Good M74      |Groceries|40.99         |pending  |true     |1    |2024-11-29 11:20:34|2024-11-29 11:20:34|
+|11059     |Voltic Beverage Q156        |Groceries|5.80          |delivered|true     |1    |2026-04-11 23:44:23|2026-04-11 23:44:23|
+|11082     |Voltic Rice N179            |Groceries|361.99        |delivered|true     |1    |2025-12-17 13:16:50|2025-12-17 13:16:50|
+|10922     |Tasty Tom Dairy J19         |Groceries|81.99         |pending  |true     |1    |2025-09-28 19:24:23|2025-09-28 19:24:23|
+|11000     |Frytol Dairy J97            |Groceries|14.20         |delivered|true     |1    |2025-04-12 19:13:24|2025-04-12 19:13:24|
+|11037     |Royal Aroma Canned Good U134|Groceries|31.99         |delivered|true     |1    |2026-02-22 20:26:54|2026-02-22 20:26:54|
+|11105     |Voltic Cooking Oil K202     |Groceries|259.99        |delivered|true     |1    |2026-04-10 11:10:56|2026-04-10 11:10:56|
+|11137     |Ideal Beverage Q234         |Groceries|52.99         |pending  |true     |1    |2025-01-29 19:02:41|2025-01-29 19:02:41|
+|11002     |Royal Aroma Snack L99       |Groceries|42.99         |delivered|true     |1    |2024-12-11 11:43:57|2024-12-11 11:43:57|
+|11014     |Milo Snack X111             |Groceries|9.70          |pending  |true     |1    |2026-03-28 21:56:03|2026-03-28 21:56:03|
+|11176     |Gino Snack D273             |Groceries|18.50         |delivered|true     |1    |2025-11-21 13:29:53|2025-11-21 13:29:53|
+|11192     |Gino Dairy T289             |Groceries|36.99         |delivered|true     |1    |2026-07-12 11:47:06|2026-07-12 11:47:06|
+|11191     |Fanmilk Beverage S288       |Groceries|12.30         |cancelled|true     |1    |2025-11-28 14:31:56|2025-11-28 14:31:56|
+|11038     |Voltic Snack V135           |Groceries|3.50          |pending  |true     |1    |2026-02-25 19:22:59|2026-02-25 19:22:59|
+|11083     |Ideal Beverage O180         |Groceries|77.99         |delivered|true     |1    |2025-03-18 20:27:48|2025-03-18 20:27:48|
+|10927     |Frytol Beverage O24         |Groceries|10.40         |returned |true     |1    |2024-12-08 18:34:48|2024-12-08 18:34:48|
+|11014     |Milo Snack X111             |Groceries|9.70          |delivered|true     |1    |2025-12-03 20:04:55|2025-12-03 20:04:55|
+|11185     |Royal Aroma Beverage M282   |Groceries|23.99         |delivered|true     |1    |2026-03-30 19:03:41|2026-03-30 19:03:41|
+|11083     |Ideal Beverage O180         |Groceries|77.99         |pending  |true     |1    |2026-03-30 19:16:30|2026-03-30 19:16:30|
+|10942     |Milo Snack D39              |Groceries|12.00         |delivered|true     |1    |2025-10-02 10:42:08|2025-10-02 10:42:08|
+|10985     |Gino Cooking Oil U82        |Groceries|59.99         |cancelled|true     |1    |2025-01-03 10:02:47|2025-01-03 10:02:47|
+|10923     |Frytol Canned Good K20      |Groceries|12.40         |delivered|true     |1    |2025-05-15 20:15:34|2025-05-15 20:15:34|
+|11032     |Tasty Tom Snack P129        |Groceries|11.80         |delivered|true     |1    |2026-05-15 13:27:33|2026-05-15 13:27:33|
+|11050     |Milo Snack H147             |Groceries|9.70          |pending  |true     |1    |2025-10-31 20:13:05|2025-10-31 20:13:05|
+|11081     |Voltic Cooking Oil M178     |Groceries|51.99         |pending  |true     |1    |2026-03-30 18:14:05|2026-03-30 18:14:05|
+|10962     |Voltic Rice X59             |Groceries|223.99        |pending  |true     |1    |2026-08-27 11:44:23|2026-08-27 11:44:23|
+|10993     |Fanmilk Beverage C90        |Groceries|10.30         |delivered|true     |1    |2025-02-09 12:32:35|2025-02-09 12:32:35|
+|11065     |Frytol Beverage W162        |Groceries|11.70         |delivered|true     |1    |2025-01-03 10:40:05|2025-01-03 10:40:05|
+|11024     |Ideal Dairy H121            |Groceries|81.99         |delivered|true     |1    |2026-05-15 12:54:10|2026-05-15 12:54:10|
+|11178     |Fanmilk Rice F275           |Groceries|154.99        |delivered|true     |1    |2026-04-10 11:59:01|2026-04-10 11:59:01|
+|11120     |Ideal Dairy Z217            |Groceries|6.20          |pending  |true     |1    |2025-09-28 19:42:17|2025-09-28 19:42:17|
+|11094     |Frytol Rice Z191            |Groceries|223.99        |delivered|true     |1    |2025-02-22 21:14:52|2025-02-22 21:14:52|
+|10988     |Ideal Dairy X85             |Groceries|23.99         |delivered|true     |1    |2026-04-11 23:48:51|2026-04-11 23:48:51|
+|10914     |Fanmilk Rice B11            |Groceries|136.99        |cancelled|true     |1    |2025-12-17 12:52:14|2025-12-17 12:52:14|
+|10916     |Royal Aroma Dairy D13       |Groceries|10.10         |pending  |true     |1    |2025-06-29 19:44:37|2025-06-29 19:44:37|
+|11108     |Tasty Tom Dairy N205        |Groceries|31.99         |delivered|true     |1    |2026-07-12 11:10:10|2026-07-12 11:10:10|
+|10920     |Royal Aroma Rice H17        |Groceries|164.99        |cancelled|true     |1    |2026-06-14 10:58:08|2026-06-14 10:58:08|
+|11052     |Frytol Rice J149            |Groceries|79.99         |delivered|true     |1    |2026-09-20 12:21:26|2026-09-20 12:21:26|
+|11054     |Milo Dairy L151             |Groceries|36.99         |delivered|true     |1    |2025-12-03 20:20:07|2025-12-03 20:20:07|
+|11099     |Ideal Cooking Oil E196      |Groceries|84.99         |delivered|true     |1    |2025-08-08 20:45:33|2025-08-08 20:45:33|
+|11066     |Frytol Dairy X163           |Groceries|11.30         |delivered|true     |1    |2024-12-11 11:01:56|2024-12-11 11:01:56|
+|11010     |Voltic Rice T107            |Groceries|265.99        |delivered|true     |1    |2025-12-03 21:33:59|2025-12-03 21:33:59|
+|11097     |Frytol Canned Good C194     |Groceries|25.99         |delivered|true     |1    |2025-11-28 12:54:13|2025-11-28 12:54:13|
+|11196     |Ideal Rice X293             |Groceries|220.99        |pending  |true     |1    |2025-10-31 18:29:55|2025-10-31 18:29:55|
+|11131     |Royal Aroma Beverage K228   |Groceries|12.90         |delivered|true     |1    |2026-05-23 13:07:58|2026-05-23 13:07:58|
+|11089     |Tasty Tom Beverage U186     |Groceries|48.99         |delivered|true     |1    |2026-02-19 11:54:41|2026-02-19 11:54:41|
+|11100     |Milo Rice F197              |Groceries|289.99        |cancelled|true     |1    |2025-12-03 21:27:47|2025-12-03 21:27:47|
+|11163     |Fanmilk Canned Good Q260    |Groceries|10.00         |delivered|true     |1    |2025-08-07 13:04:42|2025-08-07 13:04:42|
+|11079     |Ideal Canned Good K176      |Groceries|9.20          |pending  |true     |1    |2026-03-30 19:16:56|2026-03-30 19:16:56|
+|11021     |Fanmilk Cooking Oil E118    |Groceries|132.99        |delivered|true     |1    |2026-04-10 11:10:02|2026-04-10 11:10:02|
+|10913     |Milo Cooking Oil A10        |Groceries|138.99        |delivered|true     |1    |2024-11-20 13:15:26|2024-11-20 13:15:26|
+|11026     |Voltic Snack J123           |Groceries|3.10          |delivered|true     |1    |2025-01-20 21:07:09|2025-01-20 21:07:09|
+|10918     |Gino Snack F15              |Groceries|3.80          |delivered|true     |1    |2026-04-11 22:32:53|2026-04-11 22:32:53|
+|11062     |Ideal Snack T159            |Groceries|21.99         |delivered|true     |1    |2026-04-11 21:39:03|2026-04-11 21:39:03|
+|11162     |Gino Dairy P259             |Groceries|51.99         |delivered|true     |1    |2024-11-13 10:07:44|2024-11-13 10:07:44|
+|11057     |Milo Cooking Oil O154       |Groceries|160.99        |delivered|true     |1    |2025-08-23 21:59:13|2025-08-23 21:59:13|
+|11039     |Gino Cooking Oil W136       |Groceries|111.99        |delivered|true     |1    |2026-01-28 11:20:45|2026-01-28 11:20:45|
+|10954     |Milo Snack P51              |Groceries|20.99         |pending  |true     |1    |2026-03-28 22:10:26|2026-03-28 22:10:26|
+|10992     |Gino Rice B89               |Groceries|319.99        |delivered|true     |1    |2026-04-11 23:12:28|2026-04-11 23:12:28|
+|10940     |Gino Dairy B37              |Groceries|29.99         |delivered|true     |1    |2025-05-21 11:53:07|2025-05-21 11:53:07|
+|10952     |Milo Dairy N49              |Groceries|50.99         |delivered|true     |1    |2026-04-11 22:22:54|2026-04-11 22:22:54|
+|10979     |Gino Cooking Oil O76        |Groceries|56.99         |delivered|true     |1    |2025-07-05 21:48:40|2025-07-05 21:48:40|
+|11041     |Voltic Beverage Y138        |Groceries|15.70         |delivered|true     |1    |2025-01-29 20:31:24|2025-01-29 20:31:24|
+|11050     |Milo Snack H147             |Groceries|9.70          |delivered|true     |1    |2026-03-28 21:47:45|2026-03-28 21:47:45|
+|11093     |Frytol Cooking Oil Y190     |Groceries|134.99        |delivered|true     |1    |2025-08-08 19:30:43|2025-08-08 19:30:43|
+|11160     |Royal Aroma Rice N257       |Groceries|363.99        |delivered|true     |1    |2025-11-16 21:41:51|2025-11-16 21:41:51|
+|10997     |Gino Cooking Oil G94        |Groceries|237.99        |delivered|true     |1    |2026-08-08 12:14:41|2026-08-08 12:14:41|
+|11022     |Ideal Rice F119             |Groceries|230.99        |delivered|true     |1    |2026-04-11 21:15:29|2026-04-11 21:15:29|
+|10999     |Royal Aroma Beverage I96    |Groceries|44.99         |delivered|true     |1    |2024-12-11 10:01:04|2024-12-11 10:01:04|
+|10929     |Gino Canned Good Q26        |Groceries|16.10         |pending  |true     |1    |2026-08-27 11:49:09|2026-08-27 11:49:09|
+|11169     |Voltic Canned Good W266     |Groceries|19.50         |delivered|true     |1    |2026-07-11 10:05:39|2026-07-11 10:05:39|
+|11149     |Milo Beverage C246          |Groceries|43.99         |delivered|true     |1    |2026-04-10 11:28:09|2026-04-10 11:28:09|
++----------+----------------------------+---------+--------------+---------+---------+-----+-------------------+-------------------+
+
+(D38 took 1.5 s)
+
+## D39  Promo lines ordered after their window: minutes after the end
++---------------+-----+------------------+------------------+
+|after_end      |lines|min_minutes       |max_minutes       |
++---------------+-----+------------------+------------------+
+|a: under 15 min|174  |0.15              |14.966666666666667|
+|b: 15-59 min   |545  |15.233333333333333|59.983333333333334|
++---------------+-----+------------------+------------------+
+
+(D39 took 2.8 s)
+
+## D40  Promo codes on order lines that are not in the calendar
++----------+-----+-------------------+-------------------+------------+
+|promo_code|lines|first_order        |last_order         |discount_ghs|
++----------+-----+-------------------+-------------------+------------+
+|FREEGIFT  |223  |2024-10-07 21:48:00|2026-09-20 13:54:34|0.00        |
++----------+-----+-------------------+-------------------+------------+
+
+(D40 took 1.6 s)
+
+## D41  Promo lines inside a window but outside its category: which promotions
++----------+--------------+----------------------+-----+
+|promo_code|promo_category|product_category      |lines|
++----------+--------------+----------------------+-----+
+|BLACKFRI25|ALL           |Phones and Accessories|200  |
+|BLACKFRI24|ALL           |Phones and Accessories|138  |
+|BLACKFRI25|ALL           |Fashion               |55   |
+|BLACKFRI25|ALL           |Groceries             |44   |
+|BLACKFRI24|ALL           |Fashion               |35   |
+|BLACKFRI24|ALL           |Groceries             |24   |
+|BLACKFRI25|ALL           |Appliances            |18   |
+|BLACKFRI24|ALL           |Appliances            |12   |
++----------+--------------+----------------------+-----+
+
+(D41 took 1.6 s)
+
+## D42  Promo lines with zero discount, by order month and channel; and how many Finance corrects
++-----------+--------+-------------------------+---------------+
+|order_month|channel |promo_zero_discount_lines|in_finance_list|
++-----------+--------+-------------------------+---------------+
+|2024-10    |web     |3                        |0              |
+|2024-11    |app     |5                        |0              |
+|2024-11    |web     |2                        |0              |
+|2024-11    |whatsapp|3                        |0              |
+|2024-12    |app     |1                        |0              |
+|2024-12    |web     |4                        |0              |
+|2024-12    |whatsapp|2                        |0              |
+|2025-01    |app     |7                        |0              |
+|2025-01    |web     |3                        |0              |
+|2025-01    |whatsapp|1                        |0              |
+|2025-02    |app     |3                        |0              |
+|2025-02    |web     |4                        |0              |
+|2025-03    |web     |1                        |0              |
+|2025-04    |web     |4                        |0              |
+|2025-04    |whatsapp|1                        |0              |
+|2025-05    |app     |7                        |0              |
+|2025-05    |web     |3                        |0              |
+|2025-06    |app     |5                        |0              |
+|2025-06    |web     |2                        |0              |
+|2025-07    |app     |2                        |0              |
+|2025-07    |web     |1                        |0              |
+|2025-07    |whatsapp|1                        |0              |
+|2025-08    |app     |4                        |0              |
+|2025-08    |web     |3                        |0              |
+|2025-09    |app     |2                        |0              |
+|2025-09    |web     |5                        |0              |
+|2025-10    |app     |4                        |0              |
+|2025-10    |web     |6                        |0              |
+|2025-10    |whatsapp|1                        |0              |
+|2025-11    |app     |10                       |0              |
+|2025-11    |web     |6                        |0              |
+|2025-11    |whatsapp|1                        |0              |
+|2025-12    |app     |3                        |0              |
+|2025-12    |web     |4                        |0              |
+|2025-12    |whatsapp|2                        |0              |
+|2026-01    |app     |3                        |0              |
+|2026-01    |web     |2                        |0              |
+|2026-01    |whatsapp|1                        |0              |
+|2026-02    |app     |5                        |0              |
+|2026-02    |web     |4                        |0              |
+|2026-02    |whatsapp|1                        |0              |
+|2026-03    |app     |33                       |28             |
+|2026-03    |web     |10                       |0              |
+|2026-03    |whatsapp|1                        |0              |
+|2026-04    |app     |6                        |0              |
+|2026-04    |web     |8                        |0              |
+|2026-04    |whatsapp|2                        |0              |
+|2026-05    |app     |5                        |0              |
+|2026-05    |web     |4                        |0              |
+|2026-05    |whatsapp|2                        |0              |
+|2026-06    |app     |5                        |0              |
+|2026-06    |web     |6                        |0              |
+|2026-07    |app     |5                        |0              |
+|2026-07    |web     |6                        |0              |
+|2026-07    |whatsapp|2                        |0              |
+|2026-08    |app     |8                        |0              |
+|2026-08    |web     |1                        |0              |
+|2026-08    |whatsapp|2                        |0              |
+|2026-09    |app     |7                        |0              |
+|2026-09    |web     |6                        |0              |
++-----------+--------+-------------------------+---------------+
+
+(D42 took 1.4 s)
+
+## D43  Lines exported in the month after their order month: do they appear again later?
++-----------+--------------------------+----------------------+-------------------+-------------------+
+|export_date|lines_outside_export_month|also_in_another_export|first_order_ts     |last_order_ts      |
++-----------+--------------------------+----------------------+-------------------+-------------------+
+|2025-06-02 |1                         |0                     |2025-06-01 00:07:28|2025-06-01 00:07:28|
+|2025-07-02 |1                         |0                     |2025-07-01 00:14:42|2025-07-01 00:14:42|
+|2025-08-02 |2                         |0                     |2025-08-01 00:45:50|2025-08-01 00:45:50|
+|2025-09-02 |4                         |0                     |2025-09-01 00:19:20|2025-09-01 00:59:51|
+|2025-10-02 |1                         |0                     |2025-10-01 00:50:11|2025-10-01 00:50:11|
+|2025-11-02 |2                         |0                     |2025-11-01 00:20:22|2025-11-01 00:20:22|
+|2025-12-02 |1                         |1                     |2025-12-01 00:43:02|2025-12-01 00:43:02|
+|2026-01-02 |3                         |0                     |2026-01-01 00:13:57|2026-01-01 00:15:47|
+|2026-01-05 |4295                      |4295                  |2025-11-01 02:22:57|2025-11-30 23:35:27|
+|2026-02-02 |3                         |0                     |2026-02-01 00:44:17|2026-02-01 00:44:17|
+|2026-03-02 |2                         |0                     |2026-03-01 00:03:45|2026-03-01 00:03:45|
+|2026-04-02 |3                         |0                     |2026-04-01 00:14:51|2026-04-01 00:14:51|
++-----------+--------------------------+----------------------+-------------------+-------------------+
+
+(D43 took 2.9 s)
+
+## D44  Finance corrections that are awkward: unknown orders and repeated lines, in full
++-----------+-------+--------------------+-----------------------------------------+----------+-----------------------+
+|order_id   |line_no|correct_discount_ghs|reason                                   |raised_on |problem                |
++-----------+-------+--------------------+-----------------------------------------+----------+-----------------------+
+|KK-1039424 |2      |33.50               |promo discount not recorded on app orders|2026-09-18|listed more than once  |
+|KK-1039424 |2      |33.50               |promo discount not recorded on app orders|2026-09-18|listed more than once  |
+|KK-1039427 |1      |61.00               |promo discount not recorded on app orders|2026-09-18|listed more than once  |
+|KK-1039427 |1      |61.00               |promo discount not recorded on app orders|2026-09-18|listed more than once  |
+|KK-91950602|1      |120.00              |customer complaint refund                |2026-09-18|order not in any export|
+|KK-92266425|1      |198.00              |customer complaint refund                |2026-09-18|order not in any export|
+|KK-94277295|1      |100.00              |customer complaint refund                |2026-09-18|order not in any export|
+|KK-97696443|1      |372.00              |customer complaint refund                |2026-09-18|order not in any export|
+|KK-97820888|1      |346.00              |customer complaint refund                |2026-09-18|order not in any export|
++-----------+-------+--------------------+-----------------------------------------+----------+-----------------------+
+
+(D44 took 1.0 s)
+
+## D45  Purchase events per order vs order lines per order
++------------------+---------------+-----+------+
+|events_equal_lines|purchase_events|lines|orders|
++------------------+---------------+-----+------+
+|true              |1              |1    |26980 |
+|true              |2              |2    |20659 |
+|true              |3              |3    |7649  |
+|true              |4              |4    |1952  |
+|true              |5              |5    |361   |
+|false             |2              |1    |110   |
+|false             |4              |2    |82    |
+|true              |6              |6    |69    |
+|false             |6              |3    |32    |
+|true              |7              |7    |8     |
+|false             |8              |4    |6     |
+|false             |10             |5    |1     |
++------------------+---------------+-----+------+
+
+(D45 took 3.5 s)
+
+## D46  Orders whose lines disagree on customer, order time, channel or city
++--------------+-----------------+-------------+----------------+--------------+
+|orders_checked|several_customers|several_times|several_channels|several_cities|
++--------------+-----------------+-------------+----------------+--------------+
+|57909         |0                |0            |0               |0             |
++--------------+-----------------+-------------+----------------+--------------+
+
+(D46 took 4.8 s)
+
+## D47  Zero-priced lines and zero-discount promo lines, by promo code
++----------+----------------+-------------------------+-----+
+|promo_code|zero_price_lines|promo_zero_discount_lines|lines|
++----------+----------------+-------------------------+-----+
+|FREEGIFT  |223             |223                      |223  |
+|FS2603A   |0               |28                       |28   |
++----------+----------------+-------------------------+-----+
+
+(D47 took 1.3 s)
+
+## D48  Calendar promo lines with zero discount (FREEGIFT excluded): promo, channel, Finance coverage
++----------+-------+-------------------+---------------+-------------------+-------------------+
+|promo_code|channel|zero_discount_lines|in_finance_list|first_order        |last_order         |
++----------+-------+-------------------+---------------+-------------------+-------------------+
+|FS2603A   |app    |28                 |28             |2026-03-17 19:03:53|2026-03-17 20:50:45|
++----------+-------+-------------------+---------------+-------------------+-------------------+
+
+(D48 took 1.8 s)
+
+# All 48 checks finished in 364 s

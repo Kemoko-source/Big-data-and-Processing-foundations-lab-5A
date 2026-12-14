@@ -38,6 +38,31 @@ JupyterLab is at `http://localhost:8888/lab`. The token is the `JUPYTER_TOKEN` l
 `scripts/dc.sh` runs `docker compose` on the provided file plus the override, with
 the repo-root `.env`, and refuses to start with an empty `COHORT`.
 
+Every Spark job runs in `local[4]` (the container's CPU quota is 4, but the JVM sees 8
+CPUs) with the session time zone set to UTC; see `work/jobs/kloudkart/session.py`.
+
+## Data diagnosis
+
+Read-only checks on the exports; the findings are written up in `data_findings.md`.
+
+```bash
+# inventory: file counts, folder layout, every distinct Parquet schema (reads footers only)
+./scripts/dc.sh exec spark python /home/jovyan/work/diagnosis/inventory_exports.py /home/jovyan/data/history
+
+# all checks (D01-D58) on the full history: D01-D48 took 35 min (measured), and
+# D49-D58 took 30-50 s each when run on the staged copy
+./scripts/submit.sh diagnosis/diagnose.py /home/jovyan/data/history > work/evidence/diagnosis/checks_history.txt
+
+# selected checks on the copy staged by the last full run (about 1 min)
+./scripts/submit.sh diagnosis/diagnose.py /home/jovyan/data/history --reuse-staged --only D49,D50
+```
+
+`diagnose.py` reads the exports once and writes a side-by-side copy of the clickstream and
+order lines as plain Parquet to `/home/jovyan/lake/scratch/diagnosis/<dataset>/`, a
+scratch folder in the lake volume that nothing else reads; every check then reads that
+copy. Before reading, every Parquet file's schema must match a known contract in
+`work/jobs/kloudkart/sources.py`, or the run stops and names the files.
+
 ## Layout
 
 | Path | What it holds |
@@ -46,10 +71,20 @@ the repo-root `.env`, and refuses to start with an empty `COHORT`.
 | `docker/` | The Spark 4.1.3 image and the compose override |
 | `scripts/setup_env.sh` | Creates `.env` from `.env.example` |
 | `scripts/dc.sh` | Docker Compose wrapper |
+| `scripts/submit.sh` | `spark-submit` a script under `work/` inside the container, with `work/jobs` on `PYTHONPATH` |
+| `data_findings.md` | Data diagnosis: findings, reconciliation, what looked wrong but is fine (draft) |
 | `work/` | Mounted in the container as `/home/jovyan/work` |
+| `work/jobs/kloudkart/session.py` | The one SparkSession builder every job uses |
+| `work/jobs/kloudkart/sources.py` | Schema contracts per export version, the file-to-contract check, explicit-schema readers |
 | `work/diagnosis/inventory_exports.py` | Read-only inventory of an export folder: file counts, folder layout, every distinct Parquet schema |
+| `work/diagnosis/diagnose.py` | Read-only data checks D01–D58 as Spark SQL |
 | `work/evidence/generation/` | Generator logs with timings (`dev.log`, `history.log`) |
-| `work/evidence/diagnosis/` | Inventory output for the dev copy and the full history |
+| `work/evidence/diagnosis/inventory_*.txt` | Inventory of the dev copy and the full history |
+| `work/evidence/diagnosis/checks_history.txt` | Checks D01–D48 on the full history |
+| `work/evidence/diagnosis/checks_history_D49.txt` … `_D57_D58.txt` | Follow-up checks D49–D58 on the full history, one file per run |
+| `work/evidence/diagnosis/checks_dev.txt` | Checks D01–D48 on the dev copy |
+| `work/evidence/diagnosis/checks_dev_run1_uncached.txt` | First dev run, before staging: every check re-read ~9,200 small files (per-check times kept as evidence) |
+| `work/evidence/diagnosis/checks_history_run1_cache_spilled_stopped.txt` | First full run with a cache instead of staging: spilled to disk, stopped after D04 (evidence) |
 
 The generated exports live in the Docker volume `kk05a_kk-data` and the Iceberg
 warehouse in `kk05a_kk-lake`, not in this folder: bind mounts are slow for thousands

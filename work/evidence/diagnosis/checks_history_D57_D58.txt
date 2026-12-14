@@ -1,0 +1,29 @@
+# Diagnosis of /home/jovyan/data/history (staged copy reused)
+# Spark 4.1.3, master local[4], started 2026-12-14 15:47:44 UTC
+# reused staged events at /home/jovyan/lake/scratch/diagnosis/history/events
+# reused staged ol at /home/jovyan/lake/scratch/diagnosis/history/ol
+
+## D57  Are the after-window promo lines (D39) and the 1st-of-month lines in the previous export (D43) app orders from the clock-offset span (1 Mar 2025 - 30 Apr 2026, D51)?
++-----------------------------------------+-----+------------------+
+|what                                     |lines|app_in_offset_span|
++-----------------------------------------+-----+------------------+
+|promo line after its window              |36406|36406             |
+|line in the export before its order month|1040 |1040              |
++-----------------------------------------+-----+------------------+
+
+(D57 took 25.4 s)
+
+## D58  Event dates of the repeated events (D04): which days were sent twice
++----------+-------------------+
+|event_date|rows_in_resend_file|
++----------+-------------------+
+|2026-02-09|124                |
+|2026-02-10|141611             |
+|2026-02-11|142290             |
+|2026-02-12|145180             |
+|2026-02-13|290                |
++----------+-------------------+
+
+(D58 took 2.8 s)
+
+# 2 checks finished in 31 s
