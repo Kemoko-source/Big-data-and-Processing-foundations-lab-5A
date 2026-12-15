@@ -54,7 +54,7 @@ plus the broadcast), whichever way it is written; persisting to disk adds anothe
 | 4 | content hash computed only for rows whose id repeats (about 860 K), not all 108 M | classify 22.0 s (noop, month 2026-02) | classify 18.3 s (noop, median of 3) | yes | `bench_a4_hash_repeated_only_2026-02.txt` |
 | 5 | no persist of the classified rows: each write classifies itself; the repeated id keys are cached instead; rows in scope and late arrivals counted straight from the exports; counts by reason read from the written quarantine table | month 2026-02: 116.6 s (after #2, #3) | month 2026-02 with #4: **105.9 s** (median of 109.3, 105.9, 101.8). Run r2 excluded: 534.0 s, with no Spark job between 12:07:40 and 12:14:44 (the Docker VM or laptop was paused) | yes | `a4a5_month_2026-02_r1.txt` … `_r4.txt` |
 | 4+5 | full rebuild with both | 1,523.1 s stage / 1,528.0 s run (after 2+3) | **1,162.6 s stage / 1,167.6 s run** (−360 s; 1 run, idle spark-sql session present). Same counts: 107,923,388 = 107,493,310 + 430,078 | yes | `a4a5_full.txt`, `a4a5_full_stages.txt` |
-| 6 | events table: `WRITE DISTRIBUTED BY PARTITION LOCALLY ORDERED BY event_ts` (write.distribution-mode range → hash; sort within each write task instead of across the table). Layout change, decided by Kemoko; needs the layout ADR | month 2026-02: 105.9 s (range) | month 2026-02: 117.4 s (1 run): the whole month is one partition, so the write runs in **1 task** (39.2 s) instead of 5 | full run pending | `a6_hash_month_2026-02_r1.txt`, `_stages.txt`, `work/tuning/show_events_props.py` |
+| 6 | events table: `WRITE DISTRIBUTED BY PARTITION LOCALLY ORDERED BY event_ts` (write.distribution-mode range → hash; sort within each write task instead of across the table). Layout change, decided by Kemoko; needs the layout ADR | month 2026-02: 105.9 s (range) | month 2026-02: 117.4 s (1 run): the whole month is one partition, so the write runs in **1 task** (39.2 s) instead of 5. Full rebuild: 1,162.6 s stage / 1,167.6 s run (range) → **867.3 s stage / 870.9 s run** (−295 s, 1 run each; this run was also the first with no idle spark-sql session, so part of the gain may be that). Same counts. Layout: 30 files, median 53.0 MiB, smallest 19.2 MiB (range: 50 files, median 30.9 MiB, smallest 0.4 MiB); 24 monthly partitions in both | yes, pending Kemoko's confirmation and the layout ADR | `a6_hash_month_2026-02_r1.txt`, `_stages.txt`, `a6_hash_full.txt`, `a6_hash_full_stages.txt`, `a6_hash_full_files.txt`, `a5_range_full_files.txt` (snapshot 163114178550189679 via versionAsOf), `work/tuning/show_events_props.py`, `work/tuning/events_files.py` |
 
 Stage-level reading of 2+3 (before → after, from the two stage reports):
 
@@ -78,6 +78,12 @@ Where the 4+5 full rebuild's time went (`a4a5_full_stages.txt`):
 | rows in scope + late arrivals | 22 | |
 | curated write | about 835 (37 + 143 + 108 + 213 + 335) | range distribution classifies the rows more than once (bound sampling, then the shuffle), then sorts in 27 tasks with 34.6 GB / 8.1 GB spilled |
 | quarantine write | about 134 (32 + 102) | |
+
+Where the attempt-6 full rebuild's time went (`a6_hash_full_stages.txt`): the range
+write's bound-sampling stages (143 + 108 s in 4+5) are gone; the curated write is now
+about 554 s (32 + 211 + 311), of which the final sort is 311 s in 30 tasks with 33.6 GB /
+7.9 GB spilled. Quarantine write about 136 s, repeated id keys 100 s, type check 23 s,
+scope count 18 s.
 
 Note on run 1 of month 2026-02 (205.1 s): the next two runs of the same code took 120.7 and
 112.0 s. The likely cause is that February's files were not yet in the OS page cache

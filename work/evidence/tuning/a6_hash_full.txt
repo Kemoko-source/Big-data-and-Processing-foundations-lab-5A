@@ -50,3 +50,7 @@ Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
 26/12/15 14:07:13 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, c7df6be8c64c, 44429, None)
 26/12/15 14:07:13 INFO RollingEventLogFilesWriter: Logging events to file:/home/jovyan/lake/spark-events/eventlog_v2_local-1797343632637/events_1_local-1797343632637.zstd
 # run 20261215T140711Z-17431b: full, data /home/jovyan/data/history, stages ['events'], Spark 4.1.3, local[4], app local-1797343632637
+26/12/15 14:19:24 WARN SparkStringUtils: Truncated the string representation of a plan since it was too large. This behavior can be adjusted by setting 'spark.sql.debug.maxToStringFields'.
+# stage events: 107,923,388 rows in scope = 107,493,310 curated + 430,078 quarantined, 867.3 s
+#   {"files_read": 9229, "quarantine_by_reason": {"duplicate_event": 429495, "outside_history_window/after_end": 470, "outside_history_window/before_start": 113}, "snapshot_events": 7272787736444015887, "snapshot_quarantine": 1680276086155535697, "warnings": {"arrived_more_than_7_days_late": 0}}
+# run 20261215T140711Z-17431b succeeded in 870.9 s

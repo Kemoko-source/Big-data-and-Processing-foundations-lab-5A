@@ -1,0 +1,2 @@
+|files|total_mib|min_mib|median_mib|max_mib|partitions|
+|50   |1512.0   |0.4    |30.9      |58.4   |24        |

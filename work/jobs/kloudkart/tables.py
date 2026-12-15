@@ -3,10 +3,13 @@
 Layout decisions (recorded in decisions/, measured in runtime_report.md):
   curated.events      partitioned by months(event_ts), files sorted by event_ts,
                       8 MiB Parquet row groups so min/max statistics can skip inside a month
+  curated.order_lines one row per order line (latest export), partitioned by
+                      months(order_ts_corrected), files sorted by order_ts_corrected
   curated.quarantine  partitioned by source table and months(period_ts), so a single-month
                       reprocess can replace one month of one source's rejects atomically
   ops.run_log         one row per stage start and end; answers "did a run finish?"
   config.event_type_map  old-platform event type names mapped to the new ones
+  config.bulk_buyers  customers whose order lines are flagged is_bulk_buyer
 
 Every table is created only if missing, so re-running never changes an existing layout;
 layout changes are made with ALTER TABLE (partition evolution), not by re-creating.
@@ -20,6 +23,11 @@ EVENTS = "lake.curated.events"
 QUARANTINE = "lake.curated.quarantine"
 RUN_LOG = "lake.ops.run_log"
 EVENT_TYPE_MAP = "lake.config.event_type_map"
+ORDER_LINES = "lake.curated.order_lines"
+BULK_BUYERS = "lake.config.bulk_buyers"
+
+# data_findings.md, "One bulk buyer is a third of all revenue" (D53).
+BULK_BUYER_ROWS = [(100001, "20-200 units per line; 35.41% of net revenue (D53)")]
 
 # (platform, type as exported, curated type). The new platform's names win: it is current
 # and holds most of the data (data_findings.md, "Event types renamed").
@@ -57,6 +65,35 @@ _DDL = {
         TBLPROPERTIES ('format-version' = '2',
                        'write.distribution-mode' = 'hash',
                        'write.parquet.row-group-size-bytes' = '8388608')""",
+    ORDER_LINES: f"""
+        CREATE TABLE {ORDER_LINES} (
+            order_id            STRING,
+            line_no             INT,
+            customer_id         BIGINT        COMMENT 'v2 exports text (C0161490): digits kept (D20)',
+            product_id          INT,
+            category            STRING        COMMENT 'from the products table at write time',
+            quantity            INT,
+            unit_price_ghs      DECIMAL(12,2),
+            discount_ghs        DECIMAL(12,2) COMMENT 'as exported',
+            promo_code          STRING,
+            order_ts            TIMESTAMP     COMMENT 'as exported (UTC)',
+            order_ts_corrected  TIMESTAMP     COMMENT 'app clock fix applied; use this one',
+            clock_fix_applied   BOOLEAN       COMMENT 'order_ts_corrected = order_ts - 1 hour',
+            clock_fix_ambiguous BOOLEAN       COMMENT 'app, no purchase event, stamped 1 May 2026 00:00-00:59: not shifted',
+            channel             STRING,
+            city                STRING,
+            status              STRING        COMMENT 'from the latest export holding the line',
+            is_bulk_buyer       BOOLEAN       COMMENT 'customer in config.bulk_buyers',
+            before_launch       BOOLEAN       COMMENT 'order date before the product launch date',
+            export_date         DATE          COMMENT 'export the line was taken from (the latest)',
+            exported_at         TIMESTAMP,
+            schema_version      STRING        COMMENT 'v1 numeric customer id, v2 text customer id',
+            source_file         STRING,
+            run_id              STRING)
+        USING iceberg
+        PARTITIONED BY (months(order_ts_corrected))
+        TBLPROPERTIES ('format-version' = '2',
+                       'write.distribution-mode' = 'hash')""",
     QUARANTINE: f"""
         CREATE TABLE {QUARANTINE} (
             source_table   STRING    COMMENT 'events, order_lines, corrections',
@@ -94,19 +131,29 @@ _DDL = {
             event_type      STRING)
         USING iceberg
         TBLPROPERTIES ('format-version' = '2')""",
+    BULK_BUYERS: f"""
+        CREATE TABLE {BULK_BUYERS} (
+            customer_id     BIGINT,
+            note            STRING)
+        USING iceberg
+        TBLPROPERTIES ('format-version' = '2')""",
 }
 
+# Write order per curated table: rows of one month go to the same write tasks (hash on
+# the month partition) and are sorted by this column within each task.
+_WRITE_ORDER = {EVENTS: "event_ts", ORDER_LINES: "order_ts_corrected"}
 
-def _ensure_events_write_order(spark: SparkSession) -> None:
+
+def _ensure_write_order(spark: SparkSession, table: str, column: str) -> None:
     """Rows of one month go to the same write tasks (hash on the month partition) and are
-    sorted by event_ts within each task. Iceberg SQL extension; sets
+    sorted by <column> within each task. Iceberg SQL extension; sets
     write.distribution-mode = hash (iceberg.apache.org/docs/1.11.0/spark-ddl/, "ALTER
     TABLE ... WRITE"). Replaced the global sort (WRITE ORDERED BY = range) in tuning
     attempt 6: the range write sampled every classified row before shuffling it.
     Runs only when the table is not set up this way yet, so no metadata churn per run."""
-    props = {r.key: r.value for r in spark.sql(f"SHOW TBLPROPERTIES {EVENTS}").collect()}
-    if props.get("write.distribution-mode") != "hash" or "event_ts" not in props.get("sort-order", ""):
-        spark.sql(f"ALTER TABLE {EVENTS} WRITE DISTRIBUTED BY PARTITION LOCALLY ORDERED BY event_ts")
+    props = {r.key: r.value for r in spark.sql(f"SHOW TBLPROPERTIES {table}").collect()}
+    if props.get("write.distribution-mode") != "hash" or column not in props.get("sort-order", ""):
+        spark.sql(f"ALTER TABLE {table} WRITE DISTRIBUTED BY PARTITION LOCALLY ORDERED BY {column}")
 
 
 def ensure_tables(spark: SparkSession) -> list[str]:
@@ -119,10 +166,14 @@ def ensure_tables(spark: SparkSession) -> list[str]:
         if not exists:
             spark.sql(ddl)
             created.append(name)
-        if name == EVENTS:
-            _ensure_events_write_order(spark)
+        if name in _WRITE_ORDER:
+            _ensure_write_order(spark, name, _WRITE_ORDER[name])
         if exists:
             continue
+        if name == BULK_BUYERS:
+            schema = T.StructType([T.StructField("customer_id", T.LongType(), False),
+                                   T.StructField("note", T.StringType(), True)])
+            spark.createDataFrame(BULK_BUYER_ROWS, schema).writeTo(BULK_BUYERS).append()
         if name == EVENT_TYPE_MAP:
             schema = T.StructType([T.StructField(c, T.StringType(), False)
                                    for c in ("platform", "event_type_raw", "event_type")])
