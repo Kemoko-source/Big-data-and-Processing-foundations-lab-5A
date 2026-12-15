@@ -49,8 +49,8 @@ Read-only checks on the exports; the findings are written up in `data_findings.m
 # inventory: file counts, folder layout, every distinct Parquet schema (reads footers only)
 ./scripts/dc.sh exec spark python /home/jovyan/work/diagnosis/inventory_exports.py /home/jovyan/data/history
 
-# all checks (D01-D58) on the full history: D01-D48 took 35 min (measured), and
-# D49-D58 took 30-50 s each when run on the staged copy
+# all checks (D01-D69) on the full history: D01-D48 took 35 min (measured),
+# D49-D58 took 30-50 s each, D59-D63 94 s, D64-D65 82 s, D66-D68 115 s and D69 54 s, on the staged copy
 ./scripts/submit.sh diagnosis/diagnose.py /home/jovyan/data/history > work/evidence/diagnosis/checks_history.txt
 
 # selected checks on the copy staged by the last full run (about 1 min)
@@ -77,11 +77,15 @@ copy. Before reading, every Parquet file's schema must match a known contract in
 | `work/jobs/kloudkart/session.py` | The one SparkSession builder every job uses |
 | `work/jobs/kloudkart/sources.py` | Schema contracts per export version, the file-to-contract check, explicit-schema readers |
 | `work/diagnosis/inventory_exports.py` | Read-only inventory of an export folder: file counts, folder layout, every distinct Parquet schema |
-| `work/diagnosis/diagnose.py` | Read-only data checks D01–D58 as Spark SQL |
+| `work/diagnosis/diagnose.py` | Read-only data checks D01–D69 as Spark SQL |
 | `work/evidence/generation/` | Generator logs with timings (`dev.log`, `history.log`) |
 | `work/evidence/diagnosis/inventory_*.txt` | Inventory of the dev copy and the full history |
 | `work/evidence/diagnosis/checks_history.txt` | Checks D01–D48 on the full history |
 | `work/evidence/diagnosis/checks_history_D49.txt` … `_D57_D58.txt` | Follow-up checks D49–D58 on the full history, one file per run |
+| `work/evidence/diagnosis/checks_history_D59_D63.txt` | Effect of five findings on each promotion window and its comparison windows |
+| `work/evidence/diagnosis/checks_history_D64_D65.txt` | The analyst's method vs the latest copy of each line; status changes between exports |
+| `work/evidence/diagnosis/checks_history_D66_D68.txt` | FS2603A before/after Finance's corrections; the 5 unknown orders; re-sent events' effect on event ratios |
+| `work/evidence/diagnosis/checks_history_D69.txt` | Orders without a purchase event (for the app-clock fallback rule) |
 | `work/evidence/diagnosis/checks_dev.txt` | Checks D01–D48 on the dev copy |
 | `work/evidence/diagnosis/checks_dev_run1_uncached.txt` | First dev run, before staging: every check re-read ~9,200 small files (per-check times kept as evidence) |
 | `work/evidence/diagnosis/checks_history_run1_cache_spilled_stopped.txt` | First full run with a cache instead of staging: spilled to disk, stopped after D04 (evidence) |

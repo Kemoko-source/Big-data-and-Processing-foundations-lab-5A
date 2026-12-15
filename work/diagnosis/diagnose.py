@@ -133,6 +133,45 @@ def stage_exports(spark, root: Path, staging: Path) -> None:
 
 
 # (check id, what it asks, SQL). Every query only reads the views above.
+# Windows used by D59-D63. Each promotion window, plus up to four comparison windows: the
+# same weekday and clock hours 1-4 weeks earlier, dropped when they overlap any promotion
+# or start before the history does (no data there).
+# This is a working definition for these measurements only, not the definition the
+# promotion-performance table will use (that choice is still open).
+# Each window is expanded to the dates it covers, so joins to events and order lines are
+# equi-joins on the date (with a time filter) instead of a nested loop.
+WINDOWS = f"""
+    promo AS (SELECT promo_code, category, CAST(starts_at_local AS TIMESTAMP) AS s,
+                     CAST(ends_at_local AS TIMESTAMP) AS e
+              FROM promotions WHERE _corrupt IS NULL),
+    shifted AS (SELECT promo_code, category, k AS weeks_before,
+                       s - make_dt_interval(7 * k) AS s, e - make_dt_interval(7 * k) AS e
+                FROM promo LATERAL VIEW explode(sequence(1, 4)) t AS k),
+    win AS (SELECT promo_code, category, 'promo' AS kind, 0 AS weeks_before, s, e FROM promo
+            UNION ALL
+            SELECT c.promo_code, c.category, 'comparison', c.weeks_before, c.s, c.e
+            FROM shifted c LEFT ANTI JOIN promo o ON o.s < c.e AND o.e > c.s
+            WHERE c.s >= {HISTORY_START}),
+    win_days AS (SELECT w.*, d FROM win w
+                 LATERAL VIEW explode(sequence(to_date(s), to_date(e - INTERVAL 1 SECOND))) t AS d),
+    n_comp AS (SELECT promo_code, count_if(kind = 'comparison') AS comparison_windows
+               FROM win GROUP BY 1)"""
+
+# Order lines as the analyst's report counts them (cancelled lines left out), with net revenue,
+# the customer as a number (v1 1234, v2 C0001234) and two clocks: the recorded order_ts, and
+# order_ts minus one hour for app orders inside the offset span found by D51.
+OL_CLOCKS = """
+    lines AS (SELECT l.order_id, pr.category, l.status,
+                     CAST(regexp_replace(l.customer_id, '^C0*', '') AS BIGINT) AS customer,
+                     l.unit_price_ghs * l.quantity - l.discount_ghs AS net,
+                     CAST(l.order_ts AS TIMESTAMP) AS rec_ts,
+                     CASE WHEN l.channel = 'app'
+                               AND CAST(l.order_ts AS TIMESTAMP) >= TIMESTAMP '2025-03-01 01:00:00'
+                               AND CAST(l.order_ts AS TIMESTAMP) <  TIMESTAMP '2026-05-01 01:00:00'
+                          THEN CAST(l.order_ts AS TIMESTAMP) - INTERVAL 1 HOUR
+                          ELSE CAST(l.order_ts AS TIMESTAMP) END AS fix_ts
+              FROM ol_latest l JOIN products pr USING (product_id))"""
+
 CHECKS: list[tuple[str, str, str]] = [
     # ---------------------------------------------------------------- volumes
     ("D01", "Events per calendar month (event time, UTC) by platform", """
@@ -651,6 +690,271 @@ CHECKS: list[tuple[str, str, str]] = [
         SELECT to_date(event_ts_utc) AS event_date, count(*) AS rows_in_resend_file
         FROM events WHERE source_file LIKE '%-resend.parquet'
         GROUP BY 1 ORDER BY 1"""),
+    # ---------------------------------------------------------------- effect on each promotion
+    # Ratio = net revenue in the promotion window / mean net revenue of its comparison windows.
+    ("D59", "App clock (D51): per promotion, orders moved out of / into the window and the revenue "
+            "ratio on the recorded clock vs order_ts minus 1 h for app orders in the span", "WITH "
+        + WINDOWS + "," + OL_CLOCKS + """,
+        x AS (SELECT order_id, category, net, 'recorded' AS clock, rec_ts AS ts
+              FROM lines WHERE status <> 'cancelled'
+              UNION ALL
+              SELECT order_id, category, net, 'corrected', fix_ts
+              FROM lines WHERE status <> 'cancelled'),
+        j AS (SELECT w.promo_code, w.kind, w.weeks_before, x.order_id, x.clock, x.net
+              FROM win_days w JOIN x ON to_date(x.ts) = w.d
+              WHERE x.ts >= w.s AND x.ts < w.e AND (w.category = 'ALL' OR x.category = w.category)),
+        o AS (SELECT promo_code, kind, weeks_before, order_id,
+                     bool_or(clock = 'recorded') AS in_rec, bool_or(clock = 'corrected') AS in_fix,
+                     sum(CASE WHEN clock = 'recorded' THEN net END) AS net_rec,
+                     sum(CASE WHEN clock = 'corrected' THEN net END) AS net_fix
+              FROM j GROUP BY 1, 2, 3, 4),
+        a AS (SELECT promo_code,
+                     count_if(kind = 'promo' AND in_rec) AS orders_recorded,
+                     count_if(kind = 'promo' AND in_rec AND NOT in_fix) AS moved_out,
+                     count_if(kind = 'promo' AND in_fix AND NOT in_rec) AS moved_in,
+                     sum(CASE WHEN kind = 'promo' THEN net_rec END) AS promo_rec,
+                     sum(CASE WHEN kind = 'promo' THEN net_fix END) AS promo_fix,
+                     sum(CASE WHEN kind = 'comparison' THEN net_rec END) AS comp_rec,
+                     sum(CASE WHEN kind = 'comparison' THEN net_fix END) AS comp_fix
+              FROM o GROUP BY 1)
+        SELECT p.promo_code, p.s AS starts_at, a.orders_recorded, a.moved_out, a.moved_in,
+               round(a.promo_rec, 2) AS net_recorded, round(a.promo_fix, 2) AS net_corrected,
+               n.comparison_windows,
+               round(a.promo_rec / nullif(a.comp_rec / nullif(n.comparison_windows, 0), 0), 2) AS ratio_recorded,
+               round(a.promo_fix / nullif(a.comp_fix / nullif(n.comparison_windows, 0), 0), 2) AS ratio_corrected
+        FROM promo p LEFT JOIN a USING (promo_code) JOIN n_comp n USING (promo_code)
+        ORDER BY p.s"""),
+    ("D60", "Bulk buyer 100001 (D53): its share of net revenue in each promotion window vs its "
+            "comparison windows, and the revenue ratio with and without it (recorded clock)", "WITH "
+        + WINDOWS + "," + OL_CLOCKS + """,
+        j AS (SELECT w.promo_code, w.kind, l.customer = 100001 AS bulk, l.net
+              FROM win_days w JOIN lines l ON to_date(l.rec_ts) = w.d
+              WHERE l.status <> 'cancelled' AND l.rec_ts >= w.s AND l.rec_ts < w.e
+                AND (w.category = 'ALL' OR l.category = w.category)),
+        a AS (SELECT promo_code,
+                     sum(CASE WHEN kind = 'promo' THEN net END) AS promo_all,
+                     sum(CASE WHEN kind = 'promo' AND bulk THEN net END) AS promo_bulk,
+                     sum(CASE WHEN kind = 'comparison' THEN net END) AS comp_all,
+                     sum(CASE WHEN kind = 'comparison' AND bulk THEN net END) AS comp_bulk
+              FROM j GROUP BY 1)
+        SELECT p.promo_code, p.s AS starts_at, round(a.promo_all, 2) AS promo_net,
+               round(100 * coalesce(a.promo_bulk, 0) / nullif(a.promo_all, 0), 1) AS bulk_pct_in_promo,
+               round(100 * coalesce(a.comp_bulk, 0) / nullif(a.comp_all, 0), 1) AS bulk_pct_in_comparison,
+               n.comparison_windows,
+               round(a.promo_all / nullif(a.comp_all / nullif(n.comparison_windows, 0), 0), 2) AS ratio_with_bulk,
+               round((a.promo_all - coalesce(a.promo_bulk, 0))
+                     / nullif((a.comp_all - coalesce(a.comp_bulk, 0)) / nullif(n.comparison_windows, 0), 0), 2)
+                   AS ratio_without_bulk
+        FROM promo p LEFT JOIN a USING (promo_code) JOIN n_comp n USING (promo_code)
+        ORDER BY p.s"""),
+    ("D61", "Pending statuses (D52): per promotion, days from window end to the export that carries "
+            "its lines, and the share of its lines still pending vs its comparison windows", "WITH "
+        + WINDOWS + """,
+        j AS (SELECT w.promo_code, w.kind, l.status, l.export_date
+              FROM win_days w JOIN ol_latest l ON to_date(l.order_ts) = w.d
+              JOIN products pr ON l.product_id = pr.product_id
+              WHERE CAST(l.order_ts AS TIMESTAMP) >= w.s AND CAST(l.order_ts AS TIMESTAMP) < w.e
+                AND (w.category = 'ALL' OR pr.category = w.category))
+        SELECT p.promo_code, p.s AS starts_at,
+               min(CASE WHEN j.kind = 'promo' THEN j.export_date END) AS export_date,
+               datediff(min(CASE WHEN j.kind = 'promo' THEN j.export_date END), to_date(p.e))
+                   AS days_end_to_export,
+               count_if(j.kind = 'promo') AS promo_lines,
+               round(100 * count_if(j.kind = 'promo' AND j.status = 'pending')
+                     / nullif(count_if(j.kind = 'promo'), 0), 1) AS pct_pending_promo,
+               round(100 * count_if(j.kind = 'comparison' AND j.status = 'pending')
+                     / nullif(count_if(j.kind = 'comparison'), 0), 1) AS pct_pending_comparison
+        FROM promo p LEFT JOIN j USING (promo_code)
+        GROUP BY p.promo_code, p.s, p.e ORDER BY p.s"""),
+    ("D62", "Re-sent events (D58): promotion and comparison windows that overlap the re-sent days, "
+            "and how many of their events are second copies (no rows = none overlaps)", "WITH "
+        + WINDOWS + """,
+        span AS (SELECT min(event_ts_utc) AS first_ts, max(event_ts_utc) AS last_ts
+                 FROM events WHERE source_file LIKE '%-resend.parquet'),
+        hit AS (SELECT w.* FROM win_days w CROSS JOIN span
+                WHERE w.s <= span.last_ts AND w.e > span.first_ts)
+        SELECT h.promo_code, h.kind, h.weeks_before, h.s AS window_start, h.e AS window_end,
+               count(*) AS events_in_window,
+               count_if(e.source_file LIKE '%-resend.parquet') AS second_copies,
+               count_if(e.event_type = 'purchase') AS purchases,
+               count_if(e.event_type = 'purchase' AND e.source_file LIKE '%-resend.parquet')
+                   AS purchase_second_copies
+        FROM hit h JOIN events e ON to_date(e.event_ts_utc) = h.d
+        JOIN products pr ON e.product_id = pr.product_id
+        WHERE e.event_ts_utc >= h.s AND e.event_ts_utc < h.e
+          AND (h.category = 'ALL' OR pr.category = h.category)
+        GROUP BY 1, 2, 3, 4, 5 ORDER BY 4"""),
+    ("D63", "Platform switch-over gap (D07): promotion and comparison windows that overlap the "
+            "hours with no events (no rows = none overlaps)", "WITH "
+        + WINDOWS + """,
+        gap AS (SELECT (SELECT max(event_ts_utc) FROM events WHERE platform = 'v1') AS gap_start,
+                       (SELECT min(event_ts_utc) FROM events WHERE platform = 'v2') AS gap_end)
+        SELECT w.promo_code, w.kind, w.weeks_before, w.s AS window_start, w.e AS window_end,
+               g.gap_start, g.gap_end
+        FROM win w CROSS JOIN gap g
+        WHERE w.s < g.gap_end AND w.e > g.gap_start
+        ORDER BY 4"""),
+    # ---------------------------------------------------------------- the analyst's method
+    # (a) = the analyst's rules: every exported copy of a line, only cancelled lines left out.
+    # (b) = the latest copy of each line, only cancelled lines left out.
+    # Both on the recorded order_ts (no clock fix), as the analyst's script places orders.
+    # (a) - (b) splits into the three extra_* columns: second copies with the same status,
+    # with another status that is not cancelled, and copies sold before a later cancellation.
+    ("D64", "Analyst's rules (a) vs latest copy (b), recorded clock: in-window net revenue, the "
+            "difference by cause, revenue ratio, order count and pending share, for promotions whose "
+            "own or comparison windows change, or whose lines are over half pending", "WITH "
+        + WINDOWS + """,
+        copies AS (SELECT o.order_id, o.status, pr.category, CAST(o.order_ts AS TIMESTAMP) AS ts,
+                          o.unit_price_ghs * o.quantity - o.discount_ghs AS net,
+                          o.export_date = l.export_date AS is_latest, l.status AS latest_status
+                   FROM ol o JOIN ol_latest l ON o.order_id = l.order_id AND o.line_no = l.line_no
+                   JOIN products pr ON o.product_id = pr.product_id),
+        j AS (SELECT w.promo_code, w.kind, c.*
+              FROM win_days w JOIN copies c ON to_date(c.ts) = w.d
+              WHERE c.ts >= w.s AND c.ts < w.e AND (w.category = 'ALL' OR c.category = w.category)),
+        a AS (SELECT promo_code, kind,
+                     sum(CASE WHEN status <> 'cancelled' THEN net ELSE 0 END) AS net_a,
+                     sum(CASE WHEN is_latest AND status <> 'cancelled' THEN net ELSE 0 END) AS net_b,
+                     sum(CASE WHEN NOT is_latest AND status <> 'cancelled' AND status = latest_status
+                              THEN net ELSE 0 END) AS extra_same_status,
+                     sum(CASE WHEN NOT is_latest AND status <> 'cancelled' AND status <> latest_status
+                                   AND latest_status <> 'cancelled' THEN net ELSE 0 END)
+                         AS extra_other_status,
+                     sum(CASE WHEN NOT is_latest AND status <> 'cancelled'
+                                   AND latest_status = 'cancelled' THEN net ELSE 0 END)
+                         AS extra_cancelled_later,
+                     count(DISTINCT CASE WHEN status <> 'cancelled' THEN order_id END) AS orders_a,
+                     count(DISTINCT CASE WHEN is_latest AND status <> 'cancelled' THEN order_id END)
+                         AS orders_b,
+                     count_if(is_latest) AS lines_b,
+                     count_if(is_latest AND status = 'pending') AS pending_lines_b,
+                     sum(CASE WHEN is_latest AND status = 'pending' THEN net ELSE 0 END) AS pending_net_b
+              FROM j GROUP BY 1, 2),
+        r AS (SELECT promo_code,
+                     sum(CASE WHEN kind = 'promo' THEN net_a END) AS promo_a,
+                     sum(CASE WHEN kind = 'promo' THEN net_b END) AS promo_b,
+                     sum(CASE WHEN kind = 'promo' THEN extra_same_status END) AS extra_same_status,
+                     sum(CASE WHEN kind = 'promo' THEN extra_other_status END) AS extra_other_status,
+                     sum(CASE WHEN kind = 'promo' THEN extra_cancelled_later END) AS extra_cancelled_later,
+                     sum(CASE WHEN kind = 'promo' THEN orders_a END) AS orders_a,
+                     sum(CASE WHEN kind = 'promo' THEN orders_b END) AS orders_b,
+                     sum(CASE WHEN kind = 'promo' THEN lines_b END) AS lines_b,
+                     sum(CASE WHEN kind = 'promo' THEN pending_lines_b END) AS pending_lines_b,
+                     sum(CASE WHEN kind = 'promo' THEN pending_net_b END) AS pending_net_b,
+                     sum(CASE WHEN kind = 'comparison' THEN net_a END) AS comp_a,
+                     sum(CASE WHEN kind = 'comparison' THEN net_b END) AS comp_b
+              FROM a GROUP BY 1)
+        SELECT p.promo_code, p.s AS starts_at,
+               round(r.promo_a, 2) AS net_a, round(r.promo_b, 2) AS net_b,
+               round(100 * (r.promo_a - r.promo_b) / nullif(r.promo_b, 0), 1) AS pct_diff,
+               round(r.extra_same_status, 2) AS extra_same_status,
+               round(r.extra_other_status, 2) AS extra_other_status,
+               round(r.extra_cancelled_later, 2) AS extra_cancelled_later,
+               n.comparison_windows AS comp_windows,
+               round(r.promo_a / nullif(r.comp_a / nullif(n.comparison_windows, 0), 0), 2) AS ratio_a,
+               round(r.promo_b / nullif(r.comp_b / nullif(n.comparison_windows, 0), 0), 2) AS ratio_b,
+               r.orders_a, r.orders_b,
+               round(100 * r.pending_lines_b / nullif(r.lines_b, 0), 1) AS pct_pending_lines,
+               round(100 * r.pending_net_b / nullif(r.promo_b, 0), 1) AS pct_pending_net
+        FROM promo p JOIN r USING (promo_code) JOIN n_comp n USING (promo_code)
+        WHERE r.promo_a <> r.promo_b OR coalesce(r.comp_a, 0) <> coalesce(r.comp_b, 0)
+           OR r.pending_lines_b > 0.5 * r.lines_b
+        ORDER BY p.s"""),
+    ("D65", "Lines exported more than once: status in the earlier copy vs the latest copy, by lines "
+            "and net revenue (and a guard: lines repeated inside one export, expected 0)", """
+        WITH c AS (SELECT o.status AS earlier_status, l.status AS latest_status,
+                          o.unit_price_ghs * o.quantity - o.discount_ghs AS net
+                   FROM ol o JOIN ol_latest l ON o.order_id = l.order_id AND o.line_no = l.line_no
+                   WHERE o.export_date < l.export_date)
+        SELECT earlier_status, latest_status, count(*) AS lines,
+               round(100 * count(*) / sum(count(*)) OVER (PARTITION BY earlier_status), 1)
+                   AS pct_of_earlier_status_lines,
+               round(sum(net), 2) AS net_ghs,
+               round(100 * sum(net) / sum(sum(net)) OVER (PARTITION BY earlier_status), 1)
+                   AS pct_of_earlier_status_net,
+               (SELECT count(*) FROM (SELECT order_id, line_no, export_date FROM ol
+                                      GROUP BY 1, 2, 3 HAVING count(*) > 1)) AS repeats_inside_one_export
+        FROM c GROUP BY 1, 2 ORDER BY 1, 2"""),
+    ("D66", "FS2603A: in-window net revenue before and after Finance's corrections, on the recorded "
+            "and the corrected clock, and the revenue ratio (latest copy, cancelled left out)", "WITH "
+        + WINDOWS + "," + OL_CLOCKS.replace(
+            "SELECT l.order_id,", "SELECT l.order_id, l.line_no, l.discount_ghs,") + """,
+        fix AS (SELECT order_id, line_no, max(correct_discount_ghs) AS correct_discount
+                FROM corrections WHERE _corrupt IS NULL GROUP BY 1, 2),
+        x AS (SELECT l.order_id, l.category, l.net, l.net + coalesce(l.discount_ghs - f.correct_discount, 0)
+                         AS net_fin, f.order_id IS NOT NULL AS corrected, 'recorded' AS clock, l.rec_ts AS ts
+              FROM lines l LEFT JOIN fix f ON l.order_id = f.order_id AND l.line_no = f.line_no
+              WHERE l.status <> 'cancelled'
+              UNION ALL
+              SELECT l.order_id, l.category, l.net, l.net + coalesce(l.discount_ghs - f.correct_discount, 0),
+                     f.order_id IS NOT NULL, 'corrected', l.fix_ts
+              FROM lines l LEFT JOIN fix f ON l.order_id = f.order_id AND l.line_no = f.line_no
+              WHERE l.status <> 'cancelled'),
+        j AS (SELECT w.kind, x.* FROM win_days w JOIN x ON to_date(x.ts) = w.d
+              WHERE w.promo_code = 'FS2603A' AND x.ts >= w.s AND x.ts < w.e
+                AND (w.category = 'ALL' OR x.category = w.category))
+        SELECT j.clock, count_if(j.kind = 'promo' AND j.corrected) AS corrected_lines_in_window,
+               round(sum(CASE WHEN j.kind = 'promo' THEN j.net END), 2) AS net_before_fin,
+               round(sum(CASE WHEN j.kind = 'promo' THEN j.net_fin END), 2) AS net_after_fin,
+               round(100 * (sum(CASE WHEN j.kind = 'promo' THEN j.net END)
+                            - sum(CASE WHEN j.kind = 'promo' THEN j.net_fin END))
+                     / sum(CASE WHEN j.kind = 'promo' THEN j.net_fin END), 1) AS pct_overstated,
+               n.comparison_windows,
+               round(sum(CASE WHEN j.kind = 'promo' THEN j.net END)
+                     / nullif(sum(CASE WHEN j.kind = 'comparison' THEN j.net END)
+                              / nullif(n.comparison_windows, 0), 0), 2) AS ratio_before_fin,
+               round(sum(CASE WHEN j.kind = 'promo' THEN j.net_fin END)
+                     / nullif(sum(CASE WHEN j.kind = 'comparison' THEN j.net_fin END)
+                              / nullif(n.comparison_windows, 0), 0), 2) AS ratio_after_fin
+        FROM j CROSS JOIN (SELECT comparison_windows FROM n_comp WHERE promo_code = 'FS2603A') n
+        GROUP BY j.clock, n.comparison_windows ORDER BY 1 DESC"""),
+    ("D67", "The 5 Finance refunds for orders in no export: date raised, any events carrying the "
+            "order id, and how the order number compares with the exported ones", """
+        WITH u AS (SELECT c.order_id, c.line_no, c.correct_discount_ghs, c.raised_on
+                   FROM corrections c LEFT ANTI JOIN (SELECT DISTINCT order_id FROM ol) o USING (order_id)
+                   WHERE c._corrupt IS NULL),
+             ev AS (SELECT order_id, count(*) AS events, min(event_ts_utc) AS first_event
+                    FROM events WHERE order_id IN (SELECT order_id FROM u) GROUP BY 1)
+        SELECT u.order_id, u.line_no, u.correct_discount_ghs, u.raised_on,
+               coalesce(ev.events, 0) AS events_with_this_order_id, ev.first_event,
+               (SELECT min(CAST(regexp_extract(order_id, '[0-9]+', 0) AS BIGINT)) FROM ol) AS min_exported_no,
+               (SELECT max(CAST(regexp_extract(order_id, '[0-9]+', 0) AS BIGINT)) FROM ol) AS max_exported_no
+        FROM u LEFT JOIN ev USING (order_id) ORDER BY 1"""),
+    ("D68", "Re-sent events (D62): FS2602A and FS2602C event counts in the window vs their comparison "
+            "windows, with and without the second copies", "WITH "
+        + WINDOWS + """,
+        j AS (SELECT w.promo_code, w.kind, e.event_type,
+                     e.source_file LIKE '%-resend.parquet' AS second_copy
+              FROM win_days w JOIN events e ON to_date(e.event_ts_utc) = w.d
+              JOIN products pr ON e.product_id = pr.product_id
+              WHERE w.promo_code IN ('FS2602A', 'FS2602C')
+                AND e.event_ts_utc >= w.s AND e.event_ts_utc < w.e
+                AND (w.category = 'ALL' OR pr.category = w.category))
+        SELECT j.promo_code, j.event_type, count_if(j.kind = 'promo') AS in_window,
+               count_if(j.kind = 'comparison') AS comparison_all,
+               count_if(j.kind = 'comparison' AND NOT j.second_copy) AS comparison_without_copies,
+               n.comparison_windows,
+               round(count_if(j.kind = 'promo') / nullif(count_if(j.kind = 'comparison')
+                     / n.comparison_windows, 0), 2) AS ratio_with_copies,
+               round(count_if(j.kind = 'promo') / nullif(count_if(j.kind = 'comparison' AND NOT j.second_copy)
+                     / n.comparison_windows, 0), 2) AS ratio_without_copies
+        FROM j JOIN n_comp n USING (promo_code)
+        GROUP BY j.promo_code, j.event_type, n.comparison_windows ORDER BY 1, 2"""),
+    ("D69", "Orders without a purchase event, by channel: inside the app-clock span (by order_ts) and in "
+            "the ambiguous hour 1 May 2026 00:00-00:59", """
+        WITH pe AS (SELECT DISTINCT order_id FROM events
+                    WHERE event_type = 'purchase' AND order_id IS NOT NULL),
+             o AS (SELECT order_id, min(channel) AS channel, min(CAST(order_ts AS TIMESTAMP)) AS ts
+                   FROM ol_latest GROUP BY 1)
+        SELECT o.channel, count(*) AS orders,
+               count_if(pe.order_id IS NULL) AS without_purchase_event,
+               count_if(pe.order_id IS NULL AND o.ts >= TIMESTAMP '2025-03-01 01:00:00'
+                        AND o.ts < TIMESTAMP '2026-05-01 00:00:00') AS without_event_in_span,
+               count_if(pe.order_id IS NULL AND o.ts >= TIMESTAMP '2026-05-01 00:00:00'
+                        AND o.ts < TIMESTAMP '2026-05-01 01:00:00') AS without_event_ambiguous_hour,
+               count_if(o.ts >= TIMESTAMP '2026-05-01 00:00:00'
+                        AND o.ts < TIMESTAMP '2026-05-01 01:00:00') AS all_orders_ambiguous_hour
+        FROM o LEFT JOIN pe USING (order_id) GROUP BY 1 ORDER BY 1"""),
 ]
 
 

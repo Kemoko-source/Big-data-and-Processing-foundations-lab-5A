@@ -1,14 +1,22 @@
 # Data findings — Kloud Kart
 
-> **DRAFT.** Facts and counts are filled in from the checks. Sections marked
-> **[Kemoko]** are judgement calls still to be written: ranking, severity, effect on
-> Nana's numbers, what was done, residual risk. Findings are listed in the order they
-> were found, not yet ranked.
+> **DRAFT.** Findings are ranked. Sections still marked **[Kemoko]** are to be written:
+> the Summary, some "What I did" and "Residual risk" lines, and the decoy check.
 
-Every number below comes from `work/diagnosis/diagnose.py` (check ids D01–D58) run on the
+Every number below comes from `work/diagnosis/diagnose.py` (check ids D01–D69) run on the
 full `cohort_1` history, Spark 4.1.3 in local[4] mode, container limits 4 CPU / 6 GB.
 Outputs are in `work/evidence/diagnosis/` (`checks_history.txt` for D01–D48, then
-`checks_history_D49.txt` … `checks_history_D57_D58.txt`). The checks only read the exports.
+`checks_history_D49.txt` … `checks_history_D57_D58.txt`, `checks_history_D59_D63.txt` for the
+effect on each promotion, `checks_history_D64_D65.txt` for the analyst's method, `checks_history_D66_D68.txt` for
+FS2603A, the unknown Finance orders and the re-sent events' effect, `checks_history_D69.txt`
+for orders without a purchase event). The checks only read the exports.
+
+D59–D63 compare each promotion window with **comparison windows**: the same weekday and
+clock hours 1–4 weeks earlier, leaving out any that overlap a promotion or fall before
+1 Oct 2024. This is a working definition for measuring only; the definition used in the
+promotion-performance table is still to be decided. "Ratio" in D59/D60 is net revenue in
+the window divided by the mean of its comparison windows, cancelled lines left out as in
+the analyst's report.
 
 ## Summary
 
@@ -35,9 +43,7 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
 
 ## Findings, ranked by risk
 
-**[Kemoko]**: order and severity. Listed here in order of discovery.
-
-### App orders stamped one hour late (Mar 2025 – Apr 2026) — Severity: [Kemoko]
+### App orders stamped one hour late (Mar 2025 – Apr 2026) — Severity: Critical
 
 - **What it is:** Every app order with a purchase between 1 Mar 2025 00:00 and 30 Apr 2026
   23:59 UTC has an `order_ts` 60–61 minutes after its own purchase event. Web and WhatsApp
@@ -49,12 +55,108 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
   proved D39 and D43 are this same problem.
 - **Scale:** 724,621 orders, every app order in the span, none outside it (D51). Causes
   all 36,406 "after the window" promo lines and all 1,040 lines filed in the previous
-  month's export (D57).
-- **Effect on the client's number:** [Kemoko]
+  month's export (D57). In promotion windows (D59): 43 promotions (FS2503A–FS2604C and
+  BLACKFRI25) are affected; shifting the app orders back one hour moves 23,471 orders into
+  their window and 1,616 out, and in-window net revenue for those 43 rises from
+  GHS 234.3 M to GHS 286.9 M (+22.4%). The revenue ratio rises by more than 10% for 31 of
+  them, falls by more than 10% for 4 (comparison windows move too), within 10% for 8.
+- **Effect on the client's number:** In-window revenue 18.3% too low across all 43 affected promotions; the ratio is too low by more than 10% in 31 of the 35 that move that much (D59). Silent: nothing in the report looks wrong.
+- **What I did about it:**
+  - Keep `order_ts` as it is. Add `order_ts_corrected` and a flag `clock_fix_applied`.
+  - Orders with a purchase event: subtract 60 minutes if the channel is app and the purchase event is between 1 Mar 2025 00:00 and 30 Apr 2026 23:59 UTC (the D51 test).
+  - Orders without a purchase event: subtract 60 minutes if the channel is app and `order_ts` is from 1 Mar 2025 01:00 up to (not including) 1 May 2026 00:00. Orders stamped 1 May 2026 00:00–00:59 are ambiguous: left unshifted, flagged `clock_fix_ambiguous` and logged.
+  - Everything downstream uses `order_ts_corrected`.
+  - A single-month reprocess for month M reads purchase events from the last hour of month M−1, and event folders up to 7 days past the end of M for late arrivals (see "Folder date is arrival date").
+- **Residual risk:** The fallback and ambiguity rules cover orders without a purchase event. D69 found none in the current exports (0 of 2,894,210 orders), so both rules are guards for future exports.
+
+### One bulk buyer is a third of all revenue — Severity: Critical
+
+- **What it is:** Customer 100001 orders 20–200 units per line; no other customer has a
+  line of 20 or more.
+- **How I detected it:** D22 (maximum quantity 200), D53.
+- **Scale:** 11,849 orders, 35,637 lines, 3,917,399 units, GHS 2,251,787,242.48 net,
+  35.41% of all net revenue (D53). In promotion windows (D60): 6.7–56.3% of a window's net
+  revenue (mean 35.2%); in comparison windows 0–68.0%. Leaving it out changes the revenue
+  ratio by more than 20% for 41 of 72 promotions with comparison windows: 19 up, 22 down.
+- **Effect on the client's number:** Ratio only: leaving the buyer out moves 41 of 72 ratios by more than 20%, in both directions (D60). The report's revenue is correct, since the money is real; this is not a data error.
+- **What I did about it:**
+  - Kept in the data and flagged `is_bulk_buyer`, with the id in config.
+  - The table shows figures with and without them, plus their share of each window.
+  - The headline ratio excludes them.
+  - Alert if any other customer orders a line of 20 or more units.
+  - Why comparability gives way here: pending and returns are readings of a definition the analyst could reasonably hold, so we keep them. The bulk buyer is a different case. One customer's order timing makes up 6.7–56.3% of a window's revenue, so a ratio that includes them measures that customer, not the promotion. The with-buyer figure is still shown, so nothing is lost for comparison.
+- **Residual risk:** [Kemoko]
+
+### November 2025 exported twice — Severity: Critical
+
+- **What it is:** A second export dated 5 Jan 2026 repeats every November 2025 line
+  (plus the 1 Dec 2025 lines that the November export held), with final statuses.
+- **How I detected it:** D03 (two exports carrying November orders), D08 (lines in more
+  than one export), D09 (status sequences), D43.
+- **Scale:** 220,811 repeated lines; 189,799 identical, 31,012 differing only in status,
+  none differing in any other column (D08). The analyst's method (every copy, only
+  cancelled lines left out), on the recorded clock (D64): in-window net revenue +100.0% for
+  FS2511A–C and +103.8% for BLACKFRI25 (GHS 18,177,870.76 → 37,039,292.46: 5,644,264.21 from
+  copies with the same status, 12,533,606.55 from copies with another status that is not
+  cancelled, 683,550.94 from copies sold before a later cancellation). Orders: equal for
+  FS2511A–C, +472 (+5.0%) for BLACKFRI25. Revenue ratio: FS2511A–C 10.24/10.31/35.59 →
+  12.55/13.84/49.64; BLACKFRI25 2.13 → 2.17 (its comparison windows are in November too);
+  FS2512A 6.46 → 3.23 and FS2512B 12.30 → 7.64 (their comparison windows are in November).
+- **Effect on the client's number:** The report's method would show revenue about +100% on 4 promotions (D64); orders +472 (+5.0%) for BLACKFRI25, unchanged for the others. Ratio: FS2511A–C move 23–39%, FS2512A halves, FS2512B falls 38%; BLACKFRI25 barely moves (2.13 → 2.17) because its comparison windows double too.
+- **What I did about it:**
+  - For any line found in more than one export, the latest export wins.
+  - The earlier copies go to quarantine as `superseded_by_later_export`.
+- **Residual risk:** [Kemoko]
+
+### Event types renamed at the platform switch — Severity: High
+
+- **What it is:** The old platform calls views and cart adds `page_view` and `cart_add`;
+  the new platform calls them `view` and `add_to_cart`. `purchase`, `wishlist` and
+  `search` keep their names. The analyst's report counts only `page_view` and `cart_add`.
+- **How I detected it:** D15 (event column values by platform), noticed again in D68.
+- **Scale:** Old platform 26,462,803 `page_view` and 3,610,649 `cart_add`; new platform
+  54,353,439 `view` and 7,415,279 `add_to_cart` (D15). Every promotion from FS2508A on
+  (43 of 74) lies entirely on the new platform.
+- **Effect on the client's number:** The report's method would show 0 views and 0 cart adds for 43 of 74 promotions. Loud: the zeros get noticed. The silent part is the comparison windows that straddle the switch (FS2508A and FS2508B).
+- **What I did about it:**
+  - Map the old names to the new ones in curated events: `page_view` → `view`, `cart_add` → `add_to_cart`. The new names win because the new platform is current and holds most of the data.
+  - Keep the original in `event_type_raw` and record the mapping in a config table.
+  - A check fails the run if any event type is unmapped or the set of types differs between platforms.
+- **Residual risk:** [Kemoko]
+
+### Events sent twice (10–12 Feb 2026) — Severity: Medium
+
+- **What it is:** One file, `ingest_date=2026-02-16/part-…-resend.parquet`, repeats
+  events already exported, every column identical.
+- **How I detected it:** D04 (repeated `event_id`, all copies identical), D05 (one copy
+  always in the `-resend` file), D58 (event dates), D45 (purchase events doubled per order).
+- **Scale:** 429,495 extra rows, 0.4% of all events; 11,643 orders show twice as many
+  purchase events as lines (D45). No promotion window overlaps the re-sent days; two
+  comparison windows do (FS2602C two weeks before, FS2602A one week before), and exactly
+  half of their events, purchases included, are second copies (D62). Their event ratios
+  (window vs mean comparison window) with and without the copies (D68): FS2602A views
+  27.0 vs 33.16, purchases 31.86 vs 38.68; FS2602C views 35.46 vs 44.57, purchases 36.86
+  vs 46.2.
+- **Effect on the client's number:** Event ratios cut by about 18% for FS2602A and about 20% for FS2602C (D68).
 - **What I did about it:** [Kemoko]
 - **Residual risk:** [Kemoko]
 
-### `pending` means "too recent", not an outcome — Severity: [Kemoko]
+### App discounts not recorded for one flash sale (FS2603A) — Severity: Medium
+
+- **What it is:** App lines bought under `FS2603A` on 17 Mar 2026 carry the promo code
+  but a discount of 0. Finance's correction list supplies the discount for each line.
+- **How I detected it:** D23 (promo lines with zero discount), D47 and D48 (by promo
+  code), D33 (each Finance row finds its line), D35 (size of the change).
+- **Scale:** 1,884 lines, all in Finance's list; applying them adds GHS 347,812.51 of
+  discount (D35, D48). In the FS2603A window (D66): on the recorded clock 837 of the lines
+  fall inside it and its net revenue is overstated by 10.9% (GHS 2,026,189.61 vs
+  1,827,705.85), ratio 17.68 vs 15.94; on the corrected clock 1,768 lines fall inside it,
+  overstated by 14.1% (GHS 2,731,858.69 vs 2,394,819.13), ratio 23.32 vs 20.45.
+- **Effect on the client's number:** Revenue overstated by 14.1% on the corrected clock (10.9% on the recorded clock); ratio 23.32 → 20.45 (D66). Fixing the clock makes this finding larger.
+- **What I did about it:** Apply the 1,884 Finance rows that match a line.
+- **Residual risk:** [Kemoko]
+
+### `pending` means "too recent", not an outcome — Severity: Medium
 
 - **What it is:** In the regular monthly exports, lines ordered 1–6 days before the export
   date are about 70% `pending`; lines 7 or more days old are never `pending`.
@@ -62,108 +164,78 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
   the November re-export), then D52 (share pending by days from order to export).
 - **Scale:** 585,104 lines `pending` in the regular exports, all within 6 days of their
   export (D52). In the November re-export, 31,012 lines changed status: 28,123 to
-  delivered, 1,751 to cancelled, 1,138 to returned (D09).
-- **Effect on the client's number:** [Kemoko]
-- **What I did about it:** [Kemoko]
-- **Residual risk:** [Kemoko]
+  delivered, 1,751 to cancelled, 1,138 to returned (D09). In promotion windows (D61): 12
+  promotions end 2–6 days before their export and have 68.7–71.7% of their lines
+  `pending` (including BLACKFRI24); every other promotion has 0%. BLACKFRI25 is 0% because
+  the November re-export carries final statuses. Comparison windows: 0–28.5%. Pending
+  lines are 58.7–81.8% of those 12 promotions' net revenue (D64). Of the lines pending in
+  the November export, the re-export shows 90.7% delivered, 5.6% cancelled (5.1% of their
+  revenue) and 3.7% returned (2.6%) (D65).
+- **Effect on the client's number:** About 3.0–4.2% of revenue overstated in 12 promotions (D64, D65); less on the ratio. Cannot be corrected from the data.
+- **What I did about it:**
+  - Each line takes its status from the latest export that contains it.
+  - Pending lines count as sales, the same as the report's method ((a) = (b) outside November, D64).
+  - Every promotion window and every comparison window gets a % pending column.
+  - A promotion is marked provisional if its own window, or any of its comparison windows, is more than 5% pending.
+  - Recommend asking Nana for a fresh export covering the affected periods.
+- **Residual risk:** About 3.0–4.2% of revenue in the 12 promotions is probably cancelled later (D65 rates). The pipeline still counts it, and only a fresh export can fix it.
 
-### November 2025 exported twice — Severity: [Kemoko]
-
-- **What it is:** A second export dated 5 Jan 2026 repeats every November 2025 line
-  (plus the 1 Dec 2025 lines that the November export held), with final statuses.
-- **How I detected it:** D03 (two exports carrying November orders), D08 (lines in more
-  than one export), D09 (status sequences), D43.
-- **Scale:** 220,811 repeated lines; 189,799 identical, 31,012 differing only in status,
-  none differing in any other column (D08).
-- **Effect on the client's number:** [Kemoko]
-- **What I did about it:** [Kemoko]
-- **Residual risk:** [Kemoko]
-
-### Events sent twice (10–12 Feb 2026) — Severity: [Kemoko]
-
-- **What it is:** One file, `ingest_date=2026-02-16/part-…-resend.parquet`, repeats
-  events already exported, every column identical.
-- **How I detected it:** D04 (repeated `event_id`, all copies identical), D05 (one copy
-  always in the `-resend` file), D58 (event dates), D45 (purchase events doubled per order).
-- **Scale:** 429,495 extra rows, 0.4% of all events; 11,643 orders show twice as many
-  purchase events as lines (D45).
-- **Effect on the client's number:** [Kemoko]
-- **What I did about it:** [Kemoko]
-- **Residual risk:** [Kemoko]
-
-### One bulk buyer is a third of all revenue — Severity: [Kemoko]
-
-- **What it is:** Customer 100001 orders 20–200 units per line; no other customer has a
-  line of 20 or more.
-- **How I detected it:** D22 (maximum quantity 200), D53.
-- **Scale:** 11,849 orders, 35,637 lines, 3,917,399 units, GHS 2,251,787,242.48 net,
-  35.41% of all net revenue (D53).
-- **Effect on the client's number:** [Kemoko]
-- **What I did about it:** [Kemoko]
-- **Residual risk:** [Kemoko]
-
-### App discounts not recorded for one flash sale (FS2603A) — Severity: [Kemoko]
-
-- **What it is:** App lines bought under `FS2603A` on 17 Mar 2026 carry the promo code
-  but a discount of 0. Finance's correction list supplies the discount for each line.
-- **How I detected it:** D23 (promo lines with zero discount), D47 and D48 (by promo
-  code), D33 (each Finance row finds its line), D35 (size of the change).
-- **Scale:** 1,884 lines, all in Finance's list; applying them adds GHS 347,812.51 of
-  discount (D35, D48).
-- **Effect on the client's number:** [Kemoko]
-- **What I did about it:** [Kemoko]
-- **Residual risk:** [Kemoko]
-
-### Finance correction rows that cannot be applied as written — Severity: [Kemoko]
+### Finance correction rows that cannot be applied as written — Severity: Low
 
 - **What it is:** Five "customer complaint refund" rows name orders that exist in no
   export; two rows are exact repeats of another row.
 - **How I detected it:** D33, D34, D44.
-- **Scale:** 5 rows (GHS 1,136.00 in total) and 2 repeated rows (D44).
-- **Effect on the client's number:** [Kemoko]
-- **What I did about it:** [Kemoko]
+- **Scale:** 5 rows (GHS 1,136.00 in total) and 2 repeated rows (D44). The 5 were all raised
+  on 18 Sep 2026; no event carries their order ids, and their numbers (91.9–97.8 million)
+  are far outside the range of every exported order (1,000,000–3,894,209) (D67), so they
+  cannot be dated.
+- **Effect on the client's number:** GHS 1,136 unapplied, plus 2 lines discounted twice if applied naively.
+- **What I did about it:**
+  - The 5 refunds for orders in no export go to quarantine as `order_not_in_export` and are listed for Finance.
+  - The 2 repeated rows are applied once; the extra copies go to quarantine as `duplicate_correction`.
 - **Residual risk:** [Kemoko]
 
-### No events for two days at the platform switch — Severity: [Kemoko]
-
-- **What it is:** The old platform's last event is 12 Jul 2025 00:35 and the new
-  platform's first is 13 Jul 2025 23:16. No overlap, no duplicates across platforms.
-- **How I detected it:** D06 (no overlap), D07 (boundaries), D36 (daily counts).
-- **Scale:** 12 Jul: 258 events, 36 orders; 13 Jul: 87 events, 0 orders; a normal
-  day around them has 110,000–243,000 events and 2,950–6,420 orders (D36).
-- **Effect on the client's number:** [Kemoko]
-- **What I did about it:** [Kemoko]
-- **Residual risk:** [Kemoko]
-
-### Events outside the history window — Severity: [Kemoko]
-
-- **What it is:** Events dated before 1 Oct 2024 (in a `month=09` folder) or after
-  30 Sep 2026 (arrived late).
-- **How I detected it:** inventory (`year=2024/month=09`), D01, D10.
-- **Scale:** 113 before, 470 after (D10).
-- **Effect on the client's number:** [Kemoko]
-- **What I did about it:** [Kemoko]
-- **Residual risk:** [Kemoko]
-
-### Folder date is arrival date, not event date — Severity: [Kemoko]
+### Folder date is arrival date, not event date — Severity: Low
 
 - **What it is:** Old-platform folders are the month an event arrived; new-platform
   folders are the day it was ingested, up to 7 days after it happened.
 - **How I detected it:** D11 (folder month vs event month), D12 (ingest lag).
 - **Scale:** 158,061 old-platform events in the next month's folder (D11);
   new platform: 62.9 M same day, 9.0 M 1–2 days late, 0.7 M 3–7 days late (D12).
-- **Effect on the client's number:** [Kemoko]
+- **Effect on the client's number:** None on either measure: the report and the pipeline both date events by their event time. Engineering risk: a single-month reprocess has to read later folders.
+- **What I did about it:** A single-month reprocess for month M reads event folders up to 7 days past the end of M, for late arrivals.
+- **Residual risk:** [Kemoko]
+
+### No events for two days at the platform switch — Severity: Low
+
+- **What it is:** The old platform's last event is 12 Jul 2025 00:35 and the new
+  platform's first is 13 Jul 2025 23:16. No overlap, no duplicates across platforms.
+- **How I detected it:** D06 (no overlap), D07 (boundaries), D36 (daily counts).
+- **Scale:** 12 Jul: 258 events, 36 orders; 13 Jul: 87 events, 0 orders; a normal
+  day around them has 110,000–243,000 events and 2,950–6,420 orders (D36). No promotion
+  window or comparison window overlaps the gap (D63).
+- **Effect on the client's number:** None on promotions: no promotion or comparison window overlaps the gap (D63).
 - **What I did about it:** [Kemoko]
 - **Residual risk:** [Kemoko]
 
-### Free-gift lines use products before their launch — Severity: [Kemoko]
+### Free-gift lines use products before their launch — Severity: Low
 
 - **What it is:** Some `FREEGIFT` lines (and their view, cart and purchase events) name a
   product up to 543 days before its `launched_on` date.
 - **How I detected it:** D55, D56.
 - **Scale:** 403 order lines, 32 products, 1,864 events; every order line concerned is a
   `FREEGIFT` line at price 0 (D56).
-- **Effect on the client's number:** [Kemoko]
+- **Effect on the client's number:** None on revenue: every order line concerned is priced 0 (D56).
+- **What I did about it:** [Kemoko]
+- **Residual risk:** [Kemoko]
+
+### Events outside the history window — Severity: Low
+
+- **What it is:** Events dated before 1 Oct 2024 (in a `month=09` folder) or after
+  30 Sep 2026 (arrived late).
+- **How I detected it:** inventory (`year=2024/month=09`), D01, D10.
+- **Scale:** 113 before, 470 after (D10).
+- **Effect on the client's number:** 583 events (D10).
 - **What I did about it:** [Kemoko]
 - **Residual risk:** [Kemoko]
 
@@ -188,4 +260,5 @@ with into the findings above.
 
 ## Could not verify
 
-**[Kemoko]**
+- **The 5 Finance refunds (GHS 1,136).** All were raised on 18 Sep 2026 and name order ids from 91.9 to 97.8 million. Exported orders run from 1,000,000 to 3,894,209, and no event carries these ids. We can't tell whether they are orders from another system, typos or test rows (D67).
+- **The analyst's report.** It has never produced full-history numbers, so we can't tell whether Nana has seen any of these effects in a partial run.
