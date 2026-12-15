@@ -1,0 +1,96 @@
+# D59 rows parsed: 74; promotions: 74; window-count differences: {}
++----------+----------------------+------+---------------+--------+-------+------------------+---------------+-----------+--------+--------+
+|promo_code|category              |ratio |ratio_incl_bulk|orders_r|views_r|comparison_windows|baseline_status|provisional|bulk_pct|pend_pct|
++----------+----------------------+------+---------------+--------+-------+------------------+---------------+-----------+--------+--------+
+|FS2410A   |Fashion               |NULL  |NULL           |NULL    |NULL   |0                 |no baseline    |false      |43.3    |0.0     |
+|FS2410B   |Groceries             |NULL  |NULL           |NULL    |NULL   |0                 |no baseline    |false      |10.1    |0.0     |
+|FS2410C   |Appliances            |35.21 |52.58          |41.01   |61.74  |2                 |weak           |false      |33.0    |0.0     |
+|FS2411A   |Groceries             |14.32 |20.07          |19.96   |28.39  |4                 |ok             |false      |42.2    |0.0     |
+|FS2411B   |Phones and Accessories|5.95  |11.87          |10.97   |15.7   |4                 |ok             |false      |50.8    |0.0     |
+|FS2411C   |Appliances            |37.49 |44.08          |34.66   |53.2   |4                 |ok             |false      |15.0    |0.0     |
+|BLACKFRI24|NULL                  |2.53  |2.56           |2.59    |2.52   |4                 |ok             |true       |28.2    |71.2    |
+|FS2412A   |Fashion               |15.76 |18.96          |18.14   |24.29  |4                 |ok             |false      |34.3    |0.0     |
+|FS2412B   |Groceries             |13.83 |21.5           |21.84   |17.61  |4                 |ok             |false      |35.7    |0.0     |
+|FS2412C   |Fashion               |27.72 |24.3           |20.11   |30.54  |3                 |ok             |false      |38.4    |0.0     |
+|FS2501A   |Fashion               |7.41  |5.45           |7.19    |10.53  |4                 |ok             |false      |25.7    |0.0     |
+|FS2501B   |Phones and Accessories|6.5   |4.86           |8.82    |11.54  |4                 |ok             |false      |22.1    |0.0     |
+|FS2501C   |Fashion               |10.75 |13.21          |12.29   |16.1   |4                 |ok             |true       |43.8    |68.4    |
+|FS2502A   |Phones and Accessories|6.9   |7.42           |10.34   |13.89  |4                 |ok             |false      |6.9     |0.0     |
+|FS2502B   |Groceries             |18.45 |12.24          |25.8    |36.08  |4                 |ok             |false      |27.0    |0.0     |
+|FS2502C   |Groceries             |24.45 |27.3           |21.76   |33.26  |4                 |ok             |false      |26.9    |0.0     |
+|FS2503A   |Groceries             |47.98 |52.61          |21.05   |29.51  |4                 |ok             |false      |20.0    |0.0     |
+|FS2503B   |Groceries             |11.09 |18.1           |12.22   |10.69  |4                 |ok             |false      |38.7    |0.0     |
+|FS2503C   |Phones and Accessories|10.12 |9.01           |8.87    |11.16  |4                 |ok             |true       |44.6    |73.6    |
+|FS2504A   |Phones and Accessories|6.7   |9.47           |10.32   |13.36  |4                 |ok             |false      |50.7    |0.0     |
+|FS2504B   |Fashion               |8.63  |12.31          |12.68   |17.79  |4                 |ok             |false      |32.9    |0.0     |
+|FS2504C   |Groceries             |20.93 |28.77          |17.39   |27.43  |3                 |ok             |false      |34.7    |0.0     |
+|FS2505A   |Fashion               |8.81  |8.58           |10.62   |15.35  |4                 |ok             |false      |34.9    |0.0     |
+|FS2505B   |Appliances            |27.16 |24.07          |37.41   |53.31  |4                 |ok             |false      |38.8    |0.0     |
+|FS2505C   |Groceries             |18.84 |22.58          |25.95   |35.69  |4                 |ok             |false      |16.5    |0.0     |
+|FS2506A   |Phones and Accessories|4.26  |6.06           |9.74    |14.09  |4                 |ok             |false      |34.7    |0.0     |
+|FS2506B   |Appliances            |24.1  |30.24          |30.6    |43.63  |4                 |ok             |false      |25.8    |0.0     |
+|FS2506C   |Groceries             |22.3  |38.6           |19.81   |27.55  |4                 |ok             |true       |42.2    |54.8    |
+|FS2507A   |Phones and Accessories|5.98  |5.45           |9.05    |12.22  |4                 |ok             |false      |33.3    |0.0     |
+|FS2507B   |Fashion               |19.57 |23.3           |12.94   |18.07  |4                 |ok             |false      |40.1    |0.0     |
+|FS2507C   |Appliances            |66.03 |77.77          |30.81   |51.58  |4                 |ok             |false      |43.0    |0.0     |
+|FS2508A   |Groceries             |17.73 |18.8           |19.95   |32.64  |4                 |ok             |false      |48.6    |0.0     |
+|FS2508B   |Phones and Accessories|20.44 |29.26          |9.16    |12.56  |4                 |ok             |false      |38.1    |0.0     |
+|FS2508C   |Groceries             |14.52 |20.55          |17.69   |25.96  |4                 |ok             |false      |34.6    |0.0     |
+|FS2509A   |Groceries             |27.35 |41.49          |20.8    |30.78  |4                 |ok             |false      |45.4    |0.0     |
+|FS2509B   |Fashion               |14.56 |12.99          |13.05   |18.19  |4                 |ok             |false      |27.1    |0.0     |
+|FS2509C   |Appliances            |27.14 |35.84          |31.53   |44.62  |4                 |ok             |true       |25.1    |73.3    |
+|FS2510A   |Appliances            |141.85|186.5          |34.2    |58.99  |4                 |ok             |false      |23.9    |0.0     |
+|FS2510B   |Phones and Accessories|18.65 |13.39          |9.98    |12.13  |4                 |ok             |false      |41.5    |0.0     |
+|FS2510C   |Groceries             |15.77 |29.52          |20.62   |28.59  |4                 |ok             |true       |51.1    |80.1    |
+|FS2511A   |Groceries             |22.43 |14.31          |18.94   |27.12  |4                 |ok             |false      |27.1    |0.0     |
+|FS2511B   |Phones and Accessories|15.67 |10.47          |9.04    |12.44  |4                 |ok             |false      |27.7    |0.0     |
+|FS2511C   |Appliances            |38.25 |26.29          |28.81   |50.22  |4                 |ok             |false      |46.7    |0.0     |
+|BLACKFRI25|NULL                  |2.5   |2.14           |2.43    |2.5    |2                 |weak           |false      |25.4    |0.0     |
+|FS2512A   |Phones and Accessories|10.12 |19.2           |16.08   |20.02  |3                 |ok             |false      |47.8    |0.0     |
+|FS2512B   |Groceries             |17.78 |12.81          |25.6    |38.96  |4                 |ok             |false      |37.4    |0.0     |
+|FS2512C   |Appliances            |19.74 |6.13           |17.75   |28.45  |4                 |ok             |true       |11.8    |69.8    |
+|FS2601A   |Groceries             |15.62 |20.05          |10.45   |16.04  |4                 |ok             |false      |32.3    |0.0     |
+|FS2601B   |Appliances            |61.3  |104.14         |26.58   |39.79  |4                 |ok             |false      |44.5    |0.0     |
+|FS2601C   |Appliances            |106.9 |146.29         |38.22   |56.03  |4                 |ok             |true       |26.9    |72.6    |
+|FS2602A   |Groceries             |16.26 |36.54          |23.38   |32.72  |4                 |ok             |false      |55.5    |0.0     |
+|FS2602B   |Groceries             |9.99  |10.13          |16.27   |25.77  |4                 |ok             |false      |9.3     |0.0     |
+|FS2602C   |Appliances            |32.0  |48.61          |29.74   |44.4   |4                 |ok             |true       |40.9    |74.4    |
+|FS2603A   |Fashion               |23.94 |25.72          |11.19   |15.58  |4                 |ok             |false      |34.2    |0.0     |
+|FS2603B   |Groceries             |15.67 |11.62          |19.02   |26.36  |4                 |ok             |true       |36.7    |70.5    |
+|FS2603C   |Phones and Accessories|8.94  |9.55           |10.84   |13.24  |4                 |ok             |true       |44.7    |81.7    |
+|FS2604A   |Fashion               |10.35 |13.33          |10.46   |15.01  |4                 |ok             |false      |41.1    |0.0     |
+|FS2604B   |Fashion               |11.59 |17.91          |12.93   |19.08  |4                 |ok             |false      |50.1    |0.0     |
+|FS2604C   |Fashion               |13.84 |15.04          |12.85   |17.05  |3                 |ok             |false      |40.6    |0.0     |
+|FS2605A   |Fashion               |17.73 |27.93          |11.45   |17.04  |4                 |ok             |false      |44.6    |0.0     |
+|FS2605B   |Appliances            |34.3  |49.41          |32.58   |49.79  |4                 |ok             |false      |50.8    |0.0     |
+|FS2605C   |Fashion               |16.09 |19.02          |13.13   |17.59  |4                 |ok             |false      |28.0    |0.0     |
+|FS2606A   |Appliances            |31.09 |45.31          |28.03   |42.35  |4                 |ok             |false      |48.5    |0.0     |
+|FS2606B   |Fashion               |15.35 |24.56          |12.23   |19.11  |4                 |ok             |false      |44.1    |0.0     |
+|FS2606C   |Appliances            |23.92 |45.93          |28.36   |43.9   |3                 |ok             |false      |47.9    |0.0     |
+|FS2607A   |Appliances            |27.7  |29.03          |34.48   |54.66  |4                 |ok             |false      |19.5    |0.0     |
+|FS2607B   |Groceries             |18.89 |26.79          |23.35   |32.94  |3                 |ok             |false      |29.5    |0.0     |
+|FS2607C   |Fashion               |11.21 |10.98          |12.13   |17.67  |4                 |ok             |false      |38.2    |0.0     |
+|FS2608A   |Groceries             |16.8  |26.63          |19.64   |30.18  |4                 |ok             |false      |46.1    |0.0     |
+|FS2608B   |Appliances            |136.15|146.24         |30.58   |50.15  |3                 |ok             |false      |28.0    |0.0     |
+|FS2608C   |Groceries             |26.37 |36.48          |24.96   |34.58  |4                 |ok             |true       |39.6    |69.6    |
+|FS2609A   |Phones and Accessories|9.36  |6.69           |11.81   |17.43  |4                 |ok             |false      |34.6    |0.0     |
+|FS2609B   |Fashion               |10.27 |7.12           |11.73   |17.3   |4                 |ok             |false      |34.1    |0.0     |
+|FS2609C   |Appliances            |22.46 |29.79          |29.3    |50.78  |4                 |ok             |false      |29.2    |0.0     |
++----------+----------------------+------+---------------+--------+-------+------------------+---------------+-----------+--------+--------+
+
++----------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+|promo_code|note                                                                                                                                                                                      |
++----------+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+|FS2410A   |No baseline: only 0 usable comparison week(s) (the others fall before the history or overlap a promotion), so no ratio is given.                                                          |
+|FS2410B   |No baseline: only 0 usable comparison week(s) (the others fall before the history or overlap a promotion), so no ratio is given.                                                          |
+|FS2410C   |Weak baseline: only 2 comparison weeks were usable, so the baseline is their average and one unusual week moves it a lot. Treat this ratio as less certain than one built on 3 or 4 weeks.|
+|BLACKFRI24|Provisional: more than half of the revenue in this window or its comparison weeks was still pending when exported; some of it may later be cancelled.                                     |
+|FS2501C   |Provisional: more than half of the revenue in this window or its comparison weeks was still pending when exported; some of it may later be cancelled.                                     |
+|FS2503C   |Provisional: more than half of the revenue in this window or its comparison weeks was still pending when exported; some of it may later be cancelled.                                     |
+|FS2506C   |Provisional: more than half of the revenue in this window or its comparison weeks was still pending when exported; some of it may later be cancelled.                                     |
+|FS2509C   |Provisional: more than half of the revenue in this window or its comparison weeks was still pending when exported; some of it may later be cancelled.                                     |
+|FS2510C   |Provisional: more than half of the revenue in this window or its comparison weeks was still pending when exported; some of it may later be cancelled.                                     |
+|BLACKFRI25|Weak baseline: only 2 comparison weeks were usable, so the baseline is their average and one unusual week moves it a lot. Treat this ratio as less certain than one built on 3 or 4 weeks.|
+|FS2512C   |Provisional: more than half of the revenue in this window or its comparison weeks was still pending when exported; some of it may later be cancelled.                                     |
+|FS2601C   |Provisional: more than half of the revenue in this window or its comparison weeks was still pending when exported; some of it may later be cancelled.                                     |
+|FS2602C   |Provisional: more than half of the revenue in this window or

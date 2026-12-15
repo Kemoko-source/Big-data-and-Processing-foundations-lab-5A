@@ -19,16 +19,17 @@ import time
 import traceback
 from pathlib import Path
 
-from kloudkart import corrections, events, orders, runlog, tables
+from kloudkart import corrections, events, orders, promotions, runlog, tables
 from kloudkart.session import build_spark
 
 # Stages in run order. order_lines reads curated events (purchase times for the clock fix),
-# so it runs after events; corrections MERGE into order_lines, so they run after it.
-# The promotion-performance table is added here next.
+# so it runs after events; corrections MERGE into order_lines, so they run after it; the
+# promotion tables read all three, so they run last.
 STAGES = {
     "events": events.run,
     "order_lines": orders.run,
     "corrections": corrections.run,
+    "promotions": promotions.run,
 }
 
 

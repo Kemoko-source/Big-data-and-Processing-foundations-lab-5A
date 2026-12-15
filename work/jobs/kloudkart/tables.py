@@ -10,6 +10,9 @@ Layout decisions (recorded in decisions/, measured in runtime_report.md):
   ops.run_log         one row per stage start and end; answers "did a run finish?"
   config.event_type_map  old-platform event type names mapped to the new ones
   config.bulk_buyers  customers whose order lines are flagged is_bulk_buyer
+  config.data_gaps    days with missing data, left out of comparison windows
+  curated.promotion_windows      one row per promotion window and comparison window
+  curated.promotion_performance  one row per promotion: window, baseline, ratios, flags
 
 Every table is created only if missing, so re-running never changes an existing layout;
 layout changes are made with ALTER TABLE (partition evolution), not by re-creating.
@@ -17,7 +20,13 @@ layout changes are made with ALTER TABLE (partition evolution), not by re-creati
 from __future__ import annotations
 
 from pyspark.sql import SparkSession
+from pyspark.sql import functions as F
 from pyspark.sql import types as T
+
+
+def _as_date(column: str):
+    """A yyyy-MM-dd text column as DATE, same name."""
+    return F.to_date(column).alias(column)
 
 EVENTS = "lake.curated.events"
 QUARANTINE = "lake.curated.quarantine"
@@ -25,9 +34,16 @@ RUN_LOG = "lake.ops.run_log"
 EVENT_TYPE_MAP = "lake.config.event_type_map"
 ORDER_LINES = "lake.curated.order_lines"
 BULK_BUYERS = "lake.config.bulk_buyers"
+DATA_GAPS = "lake.config.data_gaps"
+PROMOTION_WINDOWS = "lake.curated.promotion_windows"
+PROMOTION_PERFORMANCE = "lake.curated.promotion_performance"
 
 # data_findings.md, "One bulk buyer is a third of all revenue" (D53).
 BULK_BUYER_ROWS = [(100001, "20-200 units per line; 35.41% of net revenue (D53)")]
+
+# data_findings.md, "No events for two days at the platform switch" (D07, D36).
+DATA_GAP_ROWS = [("2025-07-12", "platform switch-over: 258 events, 36 orders (D36)"),
+                 ("2025-07-13", "platform switch-over: 87 events, 0 orders (D36)")]
 
 # (platform, type as exported, curated type). The new platform's names win: it is current
 # and holds most of the data (data_findings.md, "Event types renamed").
@@ -133,6 +149,67 @@ _DDL = {
             event_type      STRING)
         USING iceberg
         TBLPROPERTIES ('format-version' = '2')""",
+    DATA_GAPS: f"""
+        CREATE TABLE {DATA_GAPS} (
+            gap_date        DATE,
+            note            STRING)
+        USING iceberg
+        TBLPROPERTIES ('format-version' = '2')""",
+    PROMOTION_WINDOWS: f"""
+        CREATE TABLE {PROMOTION_WINDOWS} (
+            promo_code          STRING,
+            window_kind         STRING    COMMENT 'promotion, or comparison',
+            weeks_before        INT       COMMENT '0 for the promotion window, 1-4 for comparison windows',
+            window_start        TIMESTAMP COMMENT 'UTC (Ghana local time is UTC+0)',
+            window_end          TIMESTAMP COMMENT 'exclusive',
+            category            STRING    COMMENT 'category compared; NULL = all (Black Friday)',
+            dropped_reason      STRING    COMMENT 'NULL = used; before_history, overlaps_promotion, data_gap',
+            orders              BIGINT    COMMENT 'cancelled lines left out',
+            orders_excl_bulk    BIGINT,
+            net_revenue_ghs     DECIMAL(18,2) COMMENT 'quantity x unit price - discount (corrected); cancelled left out',
+            net_revenue_excl_bulk_ghs DECIMAL(18,2),
+            bulk_net_revenue_ghs DECIMAL(18,2),
+            pending_net_revenue_ghs DECIMAL(18,2),
+            views               BIGINT,
+            cart_adds           BIGINT,
+            purchases           BIGINT,
+            run_id              STRING)
+        USING iceberg
+        TBLPROPERTIES ('format-version' = '2')""",
+    PROMOTION_PERFORMANCE: f"""
+        CREATE TABLE {PROMOTION_PERFORMANCE} (
+            promo_code              STRING,
+            promo_name              STRING,
+            category                STRING    COMMENT 'NULL = all categories (Black Friday)',
+            discount_pct            INT,
+            starts_at               TIMESTAMP COMMENT 'UTC (Ghana local time is UTC+0)',
+            ends_at                 TIMESTAMP,
+            revenue_ratio           DOUBLE    COMMENT 'HEADLINE: window net revenue / median comparison window, bulk buyer left out',
+            revenue_ratio_incl_bulk DOUBLE,
+            orders_ratio            DOUBLE    COMMENT 'bulk buyer left out',
+            views_ratio             DOUBLE,
+            cart_adds_ratio         DOUBLE,
+            purchases_ratio         DOUBLE,
+            comparison_windows      INT       COMMENT 'comparison weeks used (of 4)',
+            baseline_status         STRING    COMMENT 'ok, weak (exactly 2 windows) or no baseline (fewer than 2)',
+            provisional             BOOLEAN   COMMENT 'own window or pooled baseline more than 50% pending by revenue',
+            note                    STRING    COMMENT 'plain-language warnings for the reader',
+            net_revenue_ghs         DECIMAL(18,2),
+            net_revenue_excl_bulk_ghs DECIMAL(18,2),
+            baseline_net_revenue_excl_bulk_ghs DECIMAL(18,2) COMMENT 'median of the comparison windows',
+            baseline_net_revenue_ghs DECIMAL(18,2),
+            bulk_buyer_share_pct    DOUBLE    COMMENT 'bulk buyer share of the window net revenue',
+            orders                  BIGINT,
+            orders_excl_bulk        BIGINT,
+            views                   BIGINT,
+            cart_adds               BIGINT,
+            purchases               BIGINT,
+            pct_pending_revenue     DOUBLE    COMMENT 'own window',
+            baseline_pct_pending_revenue DOUBLE COMMENT 'comparison windows pooled',
+            comparison_weeks_dropped STRING   COMMENT 'e.g. 1:overlaps_promotion',
+            run_id                  STRING)
+        USING iceberg
+        TBLPROPERTIES ('format-version' = '2')""",
     BULK_BUYERS: f"""
         CREATE TABLE {BULK_BUYERS} (
             customer_id     BIGINT,
@@ -187,6 +264,11 @@ def ensure_tables(spark: SparkSession) -> list[str]:
             _ensure_write_order(spark, name, _WRITE_ORDER[name])
         if exists:
             continue
+        if name == DATA_GAPS:
+            schema = T.StructType([T.StructField("gap_date", T.StringType(), False),
+                                   T.StructField("note", T.StringType(), True)])
+            spark.createDataFrame(DATA_GAP_ROWS, schema) \
+                .select(_as_date("gap_date"), "note").writeTo(DATA_GAPS).append()
         if name == BULK_BUYERS:
             schema = T.StructType([T.StructField("customer_id", T.LongType(), False),
                                    T.StructField("note", T.StringType(), True)])
