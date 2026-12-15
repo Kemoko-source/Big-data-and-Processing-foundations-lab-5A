@@ -1,7 +1,8 @@
 """Single-month reprocess vs full rebuild: same rows, and no other month touched.
 
     month_vs_full.py snapshot <json>
-        Record the current snapshot id of events, order_lines and quarantine.
+        Record the current snapshot id of events, order_lines, quarantine and the two
+        promotion tables.
     month_vs_full.py compare <YYYY-MM> <full.json> <before.json>
         After `run_pipeline.py --month YYYY-MM`, compare that month with the full rebuild:
           1. contents: rows of month M now vs rows of month M in the full-rebuild snapshot
@@ -10,6 +11,10 @@
           2. isolation: every data file the month run added or removed (now vs <before.json>,
              the snapshot just before the month run) is in a month-M partition; for
              quarantine, in the events or order_lines partition of month M.
+          3. promotion tables: promotion_windows and promotion_performance hold every
+             promotion, not one month, and are rewritten whole by every run (74 and 370
+             rows), so the whole table is compared (contents check as in 1) and there is no
+             isolation check.
         Prints PASS or FAIL per check; exits 1 on any FAIL.
 
 Driven by scripts/month_vs_full.sh. Iceberg time travel: DataFrameReader option
@@ -32,6 +37,7 @@ from kloudkart.session import build_spark
 TIME_COLUMN = {tables.EVENTS: "event_ts", tables.ORDER_LINES: "order_ts_corrected",
                tables.QUARANTINE: "period_ts"}
 QUARANTINE_SOURCES = ("events", "order_lines", "corrections")
+WHOLE_TABLES = (tables.PROMOTION_WINDOWS, tables.PROMOTION_PERFORMANCE)
 
 
 def current_snapshot(spark: SparkSession, table: str) -> int:
@@ -68,7 +74,7 @@ def main() -> int:
     spark = build_spark("month-vs-full")
     mode = sys.argv[1]
     if mode == "snapshot":
-        ids = {t: current_snapshot(spark, t) for t in TIME_COLUMN}
+        ids = {t: current_snapshot(spark, t) for t in (*TIME_COLUMN, *WHOLE_TABLES)}
         with open(sys.argv[2], "w") as out:
             json.dump(ids, out, indent=1)
         print(f"# snapshots {ids}")
@@ -80,6 +86,11 @@ def main() -> int:
     before = json.load(open(sys.argv[4]))
     failed = False
     print(f"# month {month:%Y-%m} vs full rebuild snapshots {full}")
+    missing = [t for t in (*TIME_COLUMN, *WHOLE_TABLES) if t not in full or t not in before]
+    if missing:
+        print(f"# FAIL setup: no saved snapshot for {missing}; rerun without KEEP_FULL")
+        spark.stop()
+        return 1
     for table in TIME_COLUMN:
         now = month_rows(at(spark, table, None), table, month)
         then = month_rows(at(spark, table, full[table]), table, month)
@@ -107,6 +118,15 @@ def main() -> int:
         failed |= not ok
         print(f"# {'PASS' if ok else 'FAIL'} isolation {table}: {n_changed} data files added or "
               f"removed, {n_outside} of them outside month {month:%Y-%m}")
+    for table in WHOLE_TABLES:
+        now, then = at(spark, table, None).drop("run_id"), at(spark, table, full[table]).drop("run_id")
+        rows_now, rows_then = now.count(), then.count()
+        only_now, only_then = now.exceptAll(then).count(), then.exceptAll(now).count()
+        ok = only_now == 0 and only_then == 0 and rows_now == rows_then
+        failed |= not ok
+        print(f"# {'PASS' if ok else 'FAIL'} contents {table} (whole table): month run "
+              f"{rows_now:,} rows, full rebuild {rows_then:,} rows; only in month run "
+              f"{only_now:,}, only in full rebuild {only_then:,}")
     spark.stop()
     return 1 if failed else 0
 

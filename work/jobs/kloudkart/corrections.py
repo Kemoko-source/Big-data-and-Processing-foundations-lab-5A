@@ -19,6 +19,11 @@ Runs after order_lines: order_lines writes discount_ghs as exported, so in a mon
 this stage must run too (the driver's default runs every stage). Month M = the month of
 the corrected line's order_ts_corrected; corrections that match no line are dated by
 raised_on.
+
+A month run reads only month M's order lines (Iceberg prunes the other months), plus a
+lookup by order id for the few correction rows that match nothing in M and were raised in
+M: only those can still be in scope (as order_not_in_export or line_not_in_export) or
+turn out to belong to another month. Every other row is outside M either way.
 """
 from __future__ import annotations
 
@@ -26,7 +31,7 @@ import datetime as dt
 import time
 from pathlib import Path
 
-from pyspark.sql import Column, SparkSession, Window
+from pyspark.sql import Column, DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 
 from kloudkart import tables
@@ -43,9 +48,7 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
     raw = read_csv_permissive(spark, path, CORRECTIONS_SCHEMA)
     payload_columns = [f.name for f in CORRECTIONS_SCHEMA.fields if f.name != "_corrupt"]
 
-    lines = spark.table(tables.ORDER_LINES).select(
-        *KEY, "order_ts_corrected",
-        (F.col("unit_price_ghs") * F.col("quantity")).alias("gross_ghs"))
+    lines = _lines(spark, raw, month)
     orders = lines.select("order_id").distinct().withColumn("order_known", F.lit(True))
 
     rows = (raw.join(lines, KEY, "left")
@@ -62,7 +65,7 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
               .when(F.col("order_ts_corrected").isNull(), "line_not_in_export")
               .when(value.isNull() | (value < 0) | (value > F.col("gross_ghs")), "invalid_correction")
               .when(F.col("copy_no") > 1, "duplicate_correction"))
-    rows = (rows.withColumn("reason", reason)
+    rows = (rows.withColumn("reject_reason", reason)
                 .withColumn("period_ts", F.coalesce(F.col("order_ts_corrected"),
                                                     F.col("raised_on").cast("timestamp"))))
 
@@ -85,19 +88,25 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
             "nothing was applied")
 
     in_scope = rows.count()
-    # The rows to apply are copied out as a standalone DataFrame (at most a few thousand rows):
-    # they were found by joining order_lines, and Spark 4.1.3 cannot plan a MERGE whose
-    # source still refers to the target table ("No plan for TableReference").
-    to_apply = rows.filter(F.col("reason").isNull()).select(*KEY, "correct_discount_ghs", "raised_on")
+    # The rows to apply and the rejected rows are copied out as standalone DataFrames (at
+    # most a few thousand rows): they were found by joining order_lines, and
+    #  - Spark 4.1.3 cannot plan a MERGE whose source still refers to the target table
+    #    ("No plan for TableReference");
+    #  - the MERGE writes order_lines, which drops every cached plan that reads it, so the
+    #    quarantine write would otherwise scan order_lines a second time (seen in the
+    #    stage report, work/evidence/tuning/m0_month_2026-03_r3_stages.txt).
+    to_apply = rows.filter(F.col("reject_reason").isNull()).select(*KEY, "correct_discount_ghs", "raised_on")
     apply = spark.createDataFrame(to_apply.collect(), to_apply.schema)
     applied = apply.count()
-    rejected = rows.filter(F.col("reason").isNotNull()).select(
-        F.lit("corrections").alias("source_table"), "reason", F.lit(None).cast("string").alias("detail"),
+    rejected_plan = rows.filter(F.col("reject_reason").isNotNull()).select(
+        F.lit("corrections").alias("source_table"), F.col("reject_reason").alias("reason"),
+        F.lit(None).cast("string").alias("detail"),
         F.concat_ws(":", "order_id", F.col("line_no").cast("string")).alias("record_key"),
         "period_ts",
         F.when(F.col("_corrupt").isNotNull(), F.to_json(F.struct(F.col("_corrupt").alias("raw_line"))))
          .otherwise(F.to_json(F.struct(*payload_columns))).alias("payload"),
         "source_file", F.lit(run_id).alias("run_id"))
+    rejected = spark.createDataFrame(rejected_plan.collect(), rejected_plan.schema)
 
     before = _snapshot_id(spark, tables.ORDER_LINES)
     apply.createOrReplaceTempView("finance_corrections_to_apply")
@@ -147,6 +156,28 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
             "snapshot_quarantine": _snapshot_id(spark, tables.QUARANTINE),
         },
     }
+
+
+def _lines(spark: SparkSession, raw: DataFrame, month: dt.date | None) -> DataFrame:
+    """Order lines the corrections can match: all of them, or month M's plus a lookup."""
+    table = spark.table(tables.ORDER_LINES).select(
+        *KEY, "order_ts_corrected",
+        (F.col("unit_price_ghs") * F.col("quantity")).alias("gross_ghs"))
+    if month is None:
+        return table
+    start, end = month_bounds(month)
+    in_m = lambda c: (F.col(c) >= F.lit(start)) & (F.col(c) < F.lit(end))
+    month_lines = table.filter(in_m("order_ts_corrected"))
+    raised_in_m = in_m("raised_on_ts")
+    unmatched = (raw.filter(F.col("order_id").isNotNull())
+                    .withColumn("raised_on_ts", F.col("raised_on").cast("timestamp"))
+                    .filter(raised_in_m)
+                    .join(month_lines.select(*KEY), KEY, "left_anti"))
+    ids = sorted({r.order_id for r in unmatched.select("order_id").distinct().collect()})
+    if not ids:
+        return month_lines
+    looked_up = table.filter(F.col("order_id").isin(ids) & ~in_m("order_ts_corrected"))
+    return month_lines.unionByName(looked_up)
 
 
 def _snapshot_id(spark: SparkSession, table: str) -> int:

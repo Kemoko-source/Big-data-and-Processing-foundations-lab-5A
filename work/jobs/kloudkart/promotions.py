@@ -16,8 +16,13 @@ bulk buyer out; the ratio with them is shown beside it, with their share of the 
 Provisional = the window, or its comparison windows pooled, is more than 50% pending by
 net revenue (D70, D72). Promotion times are Ghana local time, which is UTC+0 all year.
 
-Rebuilt whole on every run, month runs included: a promotion's comparison weeks reach
-back into the previous month, so one month's change can move two months of promotions.
+Both tables are rewritten whole on every run (74 and 370 rows). A full run measures every
+window. A month run re-measures only the windows that overlap month M, reading facts for
+just that time span (Iceberg prunes the other months), and keeps every other window's
+stored measures: no other month's facts changed. A promotion's comparison weeks reach back
+into the previous month, so one month's change can move promotions in two months, and
+the performance table is always recomputed from all windows. If the window definitions
+differ from the stored ones (calendar or data gaps changed), every window is measured.
 Facts are matched to windows by clock hour (see _match).
 """
 from __future__ import annotations
@@ -32,7 +37,7 @@ from pyspark.sql import functions as F
 from pyspark.sql import types as T
 
 from kloudkart import tables
-from kloudkart.events import HISTORY_START, PipelineCheckError
+from kloudkart.events import HISTORY_START, PipelineCheckError, month_bounds
 from kloudkart.sources import PROMOTIONS_SCHEMA, read_csv_permissive
 
 COMPARISON_WEEKS = 4
@@ -47,6 +52,8 @@ _WINDOW_SCHEMA = T.StructType([
     T.StructField("window_start", T.TimestampType()), T.StructField("window_end", T.TimestampType()),
     T.StructField("category", T.StringType()), T.StructField("dropped_reason", T.StringType()),
 ])
+_WINDOW_KEY = ["promo_code", "window_kind", "weeks_before"]
+_DEFINITION = [f.name for f in _WINDOW_SCHEMA.fields]
 
 
 def _windows(promos: list, gaps: list[dt.date]) -> list[tuple]:
@@ -95,7 +102,7 @@ def _match(facts: DataFrame, windows: DataFrame, time_column: str) -> DataFrame:
 
 
 def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> dict:
-    """Rebuild both promotion tables (all promotions, also in a month run)."""
+    """Rewrite both promotion tables; a month run re-measures only the windows that overlap it."""
     started = time.time()
     raw = read_csv_permissive(spark, root / "reference" / "promotions.csv", PROMOTIONS_SCHEMA)
     unusable = (F.col("_corrupt").isNotNull()
@@ -114,15 +121,41 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
     gaps = [r.gap_date for r in spark.table(tables.DATA_GAPS).collect()]
 
     windows = spark.createDataFrame(_windows(promos_rows, gaps), _WINDOW_SCHEMA)
-    used = windows.filter(F.col("dropped_reason").isNull()).cache()
 
-    bulk_ids = [r.customer_id for r in spark.table(tables.BULK_BUYERS).collect()]
+    # Which windows to measure now. The stored rows are copied out (370 rows) so the new
+    # table is not written from a plan that still reads it.
+    stored_table = spark.table(tables.PROMOTION_WINDOWS)
+    stored = spark.createDataFrame(stored_table.collect(), stored_table.schema)
+    same_definition = (windows.exceptAll(stored.select(*_DEFINITION)).count() == 0
+                       and stored.select(*_DEFINITION).exceptAll(windows).count() == 0)
+    if month is None or not same_definition:
+        mode = "all windows" if month is None else "all windows (definitions changed)"
+        to_measure, kept = windows, None
+        span_column = None
+    else:
+        start, end = month_bounds(month)
+        overlaps = (F.col("window_end") > F.lit(start)) & (F.col("window_start") < F.lit(end))
+        to_measure = windows.filter(overlaps)
+        kept = stored.filter(~overlaps)
+        bounds = to_measure.agg(F.min("window_start"), F.max("window_end")).first()
+        lo, hi = (bounds[0], bounds[1]) if bounds[0] is not None else (start, start)
+        mode = "windows overlapping the month"
+        span_column = (F.lit(lo).cast("timestamp"), F.lit(hi).cast("timestamp"))
+    used = to_measure.filter(F.col("dropped_reason").isNull()).cache()
+    n_measured = used.count()
+
+    def in_time(column: str) -> Column:
+        """The facts the windows being measured can see; a range filter Iceberg prunes on."""
+        if span_column is None:
+            return F.lit(True)
+        return (F.col(column) >= span_column[0]) & (F.col(column) < span_column[1])
+
     lines = (spark.table(tables.ORDER_LINES)
-             .filter(F.col("status") != "cancelled")
+             .filter(in_time("order_ts_corrected") & (F.col("status") != "cancelled"))
              .select("order_id", "category", "status", "is_bulk_buyer", "order_ts_corrected",
                      (F.col("quantity") * F.col("unit_price_ghs") - F.col("discount_ghs")).alias("net")))
     events = (spark.table(tables.EVENTS)
-              .filter(F.col("event_type").isin("view", "add_to_cart", "purchase"))
+              .filter(in_time("event_ts") & F.col("event_type").isin("view", "add_to_cart", "purchase"))
               .select("event_type", "category", "event_ts"))
 
     bulk = F.col("is_bulk_buyer")
@@ -142,8 +175,8 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
         F.count_if(F.col("event_type") == "purchase").alias("purchases"))
 
     # A used window with no sales or events gets 0; a dropped window gets NULL (not measured).
-    key = ["promo_code", "window_kind", "weeks_before"]
-    window_rows = (windows.join(order_measures, key, "left").join(event_measures, key, "left")
+    key = _WINDOW_KEY
+    window_rows = (to_measure.join(order_measures, key, "left").join(event_measures, key, "left")
                    .withColumn("run_id", F.lit(run_id)))
     measured = F.col("dropped_reason").isNull()
     for c in ("orders", "orders_excl_bulk", "views", "cart_adds", "purchases"):
@@ -152,6 +185,8 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
               "pending_net_revenue_ghs"):
         window_rows = window_rows.withColumn(
             c, F.when(measured, F.coalesce(F.col(c), F.lit(0).cast("decimal(18,2)"))))
+    if kept is not None:   # unchanged windows keep their measures and the run_id that measured them
+        window_rows = window_rows.unionByName(kept.select(*window_rows.columns))
     window_rows.writeTo(tables.PROMOTION_WINDOWS).overwrite(F.lit(True))
 
     performance = _performance(spark.table(tables.PROMOTION_WINDOWS), good, run_id)
@@ -177,6 +212,7 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
         "rows_in_scope": n_raw, "rows_curated": n_written, "rows_quarantined": 0,
         "seconds": round(time.time() - started, 1),
         "detail": {
+            "measured": f"{n_measured} used windows re-measured ({mode})",
             "windows": windows_written.count(),
             "comparison_windows_used": windows_written.filter(
                 (F.col("window_kind") == "comparison") & F.col("dropped_reason").isNull()).count(),
