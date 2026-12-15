@@ -102,3 +102,47 @@ task size is set by the Spark session option `spark.sql.iceberg.advisory-partiti
 distribution mode not `none`, AQE sizes the write tasks
 (iceberg.apache.org/docs/1.11.0/spark-writes/, "Controlling File Sizes"). Changing it is a
 Spark setting, so it needs an ADR.
+
+# Tuning log: month run, all four stages
+
+Target: one month reprocessed in under 3 minutes (180 s), all stages, nothing outside the
+month rewritten. Month 2026-03, `run_pipeline.py --month 2026-03`, Spark local[4].
+
+## m0: baseline (code as of the promotions-stage commit)
+
+| run | events | order_lines | corrections | promotions | total (s) |
+|---|---|---|---|---|---|
+| r1 | 82.5 | 31.0 | 46.4 | 37.6 | 204.4 |
+| r2 | 76.0 | 28.7 | 47.4 | 38.2 | 197.0 |
+| r3 | 74.0 | 32.5 | 43.8 | 38.2 | 195.0 |
+
+Median 197.0 s: over the target. Files: `m0_month_2026-03_r1..3.txt`; stages of r3 in
+`m0_month_2026-03_r3_stages.txt` (history server, app local-1797352980509).
+
+Where corrections and promotions spent their time (r3):
+- corrections: stages 82/83 read the whole of `order_lines` (two years) for the join and
+  the set of known orders (111 + 20 MiB shuffle written). Stages 157/158 then read it
+  again for the quarantine write: the MERGE writes `order_lines`, and Spark drops every
+  cached plan that reads a table when that table is written, so the cached rows were
+  recomputed.
+- promotions: stage 200 (110 tasks, 32.8 s) reads all 108 M events, and stage 202 (25.9 s,
+  overlapping) the order lines, to re-measure all 370 windows, though only windows that
+  overlap the month can change.
+
+## m1: both stages read only what the month can change
+
+- promotions: a month run re-measures only the windows that overlap month M, reading events
+  and order lines only for those windows' time span (a range filter Iceberg prunes on);
+  every other window keeps its stored measures. If the window definitions differ from the
+  stored ones (calendar or data gaps changed), all windows are measured. The performance
+  table is still recomputed from all 370 windows.
+- corrections: a month run reads month M's order lines, plus a lookup by order id for the
+  correction rows that match nothing in M and were raised in M (the only rows that can
+  still be in scope or belong to another month). The rows to quarantine are copied out
+  before the MERGE, so nothing is recomputed after it.
+- found while doing this, fixed in the same change: the corrections stage named its reject
+  reason `reason`, which replaced Finance's own `reason` column, so the quarantine payload
+  showed our reason instead of Finance's text. Renamed to `reject_reason`.
+
+Check: full rebuild, then `month_vs_full.sh 2026-03 2025-07`, now also comparing the two
+promotion tables (whole table, every column except run_id).
