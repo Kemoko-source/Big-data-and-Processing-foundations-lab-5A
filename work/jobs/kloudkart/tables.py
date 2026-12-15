@@ -1,0 +1,117 @@
+"""Iceberg tables the pipeline writes, in the catalog `lake`, and how they are created.
+
+Layout decisions (recorded in decisions/, measured in runtime_report.md):
+  curated.events      partitioned by months(event_ts), files sorted by event_ts,
+                      8 MiB Parquet row groups so min/max statistics can skip inside a month
+  curated.quarantine  partitioned by source table and months(period_ts), so a single-month
+                      reprocess can replace one month of one source's rejects atomically
+  ops.run_log         one row per stage start and end; answers "did a run finish?"
+  config.event_type_map  old-platform event type names mapped to the new ones
+
+Every table is created only if missing, so re-running never changes an existing layout;
+layout changes are made with ALTER TABLE (partition evolution), not by re-creating.
+"""
+from __future__ import annotations
+
+from pyspark.sql import SparkSession
+from pyspark.sql import types as T
+
+EVENTS = "lake.curated.events"
+QUARANTINE = "lake.curated.quarantine"
+RUN_LOG = "lake.ops.run_log"
+EVENT_TYPE_MAP = "lake.config.event_type_map"
+
+# (platform, type as exported, curated type). The new platform's names win: it is current
+# and holds most of the data (data_findings.md, "Event types renamed").
+EVENT_TYPE_MAP_ROWS = [
+    ("v1", "page_view", "view"), ("v1", "cart_add", "add_to_cart"),
+    ("v1", "purchase", "purchase"), ("v1", "wishlist", "wishlist"), ("v1", "search", "search"),
+    ("v2", "view", "view"), ("v2", "add_to_cart", "add_to_cart"),
+    ("v2", "purchase", "purchase"), ("v2", "wishlist", "wishlist"), ("v2", "search", "search"),
+]
+
+_DDL = {
+    EVENTS: f"""
+        CREATE TABLE {EVENTS} (
+            event_id        STRING,
+            platform        STRING        COMMENT 'v1 = old platform, v2 = new platform',
+            session_id      STRING,
+            customer_id     BIGINT        COMMENT 'NULL = anonymous (v2 exports 0 for anonymous)',
+            product_id      INT,
+            category        STRING        COMMENT 'from the products table at write time',
+            event_type      STRING        COMMENT 'mapped through config.event_type_map',
+            event_type_raw  STRING        COMMENT 'as exported',
+            event_ts        TIMESTAMP     COMMENT 'UTC',
+            price_ghs       DECIMAL(12,2) COMMENT 'v2 pesewas / 100',
+            device          STRING,
+            city            STRING,
+            referrer        STRING,
+            order_id        STRING,
+            app_version     STRING,
+            before_launch   BOOLEAN       COMMENT 'event date before the product launch date',
+            arrival_date    DATE          COMMENT 'v1: first day of the folder month; v2: ingest_date',
+            source_file     STRING,
+            run_id          STRING)
+        USING iceberg
+        PARTITIONED BY (months(event_ts))
+        TBLPROPERTIES ('format-version' = '2',
+                       'write.distribution-mode' = 'range',
+                       'write.parquet.row-group-size-bytes' = '8388608')""",
+    QUARANTINE: f"""
+        CREATE TABLE {QUARANTINE} (
+            source_table   STRING    COMMENT 'events, order_lines, corrections',
+            reason         STRING,
+            detail         STRING,
+            record_key     STRING,
+            period_ts      TIMESTAMP COMMENT 'the time that decides which month a reject belongs to',
+            payload        STRING    COMMENT 'the rejected row as JSON',
+            source_file    STRING,
+            run_id         STRING)
+        USING iceberg
+        PARTITIONED BY (source_table, months(period_ts))
+        TBLPROPERTIES ('format-version' = '2')""",
+    RUN_LOG: f"""
+        CREATE TABLE {RUN_LOG} (
+            run_id          STRING,
+            stage           STRING,
+            mode            STRING    COMMENT 'full or month',
+            month           STRING    COMMENT 'YYYY-MM for a single-month run',
+            status          STRING    COMMENT 'started, succeeded, failed',
+            logged_at       TIMESTAMP,
+            seconds         DOUBLE,
+            rows_in_scope   BIGINT,
+            rows_curated    BIGINT,
+            rows_quarantined BIGINT,
+            detail          STRING    COMMENT 'JSON: quarantine by reason, warnings, snapshot ids',
+            message         STRING,
+            spark_app_id    STRING)
+        USING iceberg
+        TBLPROPERTIES ('format-version' = '2')""",
+    EVENT_TYPE_MAP: f"""
+        CREATE TABLE {EVENT_TYPE_MAP} (
+            platform        STRING,
+            event_type_raw  STRING,
+            event_type      STRING)
+        USING iceberg
+        TBLPROPERTIES ('format-version' = '2')""",
+}
+
+
+def ensure_tables(spark: SparkSession) -> list[str]:
+    """ensure_tables <spark>: create any missing namespace and table; returns the tables created."""
+    created = []
+    for namespace in ("lake.curated", "lake.ops", "lake.config"):
+        spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {namespace}")
+    for name, ddl in _DDL.items():
+        if spark.catalog.tableExists(name):
+            continue
+        spark.sql(ddl)
+        created.append(name)
+        if name == EVENTS:
+            # Iceberg SQL extension: the table's sort order, used by every write.
+            spark.sql(f"ALTER TABLE {EVENTS} WRITE ORDERED BY event_ts")
+        if name == EVENT_TYPE_MAP:
+            schema = T.StructType([T.StructField(c, T.StringType(), False)
+                                   for c in ("platform", "event_type_raw", "event_type")])
+            spark.createDataFrame(EVENT_TYPE_MAP_ROWS, schema).writeTo(EVENT_TYPE_MAP).append()
+    return created

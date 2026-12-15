@@ -129,10 +129,15 @@ def classify_files(dataset_dir: Path, contracts: tuple[Contract, ...]) -> dict[C
     Raises SchemaContractError listing every file that matches none, with the column
     differences against each contract, so a changed export stops the run loudly.
     """
+    return classify_paths(sorted(dataset_dir.rglob("*.parquet")), contracts, dataset_dir)
+
+
+def classify_paths(files: list[Path], contracts: tuple[Contract, ...],
+                   dataset_dir: Path) -> dict[Contract, list[str]]:
+    """classify_paths <files> <contracts> <dataset_dir>: as classify_files, for chosen files only."""
     by_columns = {c.columns: c for c in contracts}
     groups: dict[Contract, list[str]] = {c: [] for c in contracts}
     unknown: dict[tuple[tuple[str, str], ...], list[Path]] = {}
-    files = sorted(dataset_dir.rglob("*.parquet"))
     if not files:
         raise SchemaContractError(f"no Parquet files under {dataset_dir}")
     for path in files:
