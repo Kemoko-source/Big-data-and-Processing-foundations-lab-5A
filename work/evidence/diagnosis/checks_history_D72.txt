@@ -1,0 +1,18 @@
+# Diagnosis of /home/jovyan/data/history (staged copy reused)
+# Spark 4.1.3, master local[4], started 2026-12-15 08:25:18 UTC
+# reused staged events at /home/jovyan/lake/scratch/diagnosis/history/events
+# reused staged ol at /home/jovyan/lake/scratch/diagnosis/history/ol
+
+## D72  Share of net revenue that is pending in each promotion's comparison baseline (all its comparison windows pooled, as they enter the ratio): distribution and the highest
++-------------------------------------+---+-------+
+|what                                 |n  |max_pct|
++-------------------------------------+---+-------+
+|promotions with a comparison baseline|72 |41.6   |
+|baseline over 50% pending            |0  |NULL   |
+|baseline over 25% pending            |8  |NULL   |
+|baseline over 10% pending            |35 |NULL   |
++-------------------------------------+---+-------+
+
+(D72 took 42.1 s)
+
+# 1 checks finished in 45 s

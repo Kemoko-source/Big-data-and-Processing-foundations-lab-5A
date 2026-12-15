@@ -1,15 +1,16 @@
 # Data findings — Kloud Kart
 
-> **DRAFT.** Findings are ranked. Sections still marked **[Kemoko]** are to be written:
-> the Summary, some "What I did" and "Residual risk" lines, and the decoy check.
+> **DRAFT.** Still to do: the Summary, one residual-risk line (**[Kemoko]**), the pending
+> threshold, and the curated-side reconciliation rows once the pipeline exists.
 
-Every number below comes from `work/diagnosis/diagnose.py` (check ids D01–D69) run on the
+Every number below comes from `work/diagnosis/diagnose.py` (check ids D01–D72) run on the
 full `cohort_1` history, Spark 4.1.3 in local[4] mode, container limits 4 CPU / 6 GB.
 Outputs are in `work/evidence/diagnosis/` (`checks_history.txt` for D01–D48, then
 `checks_history_D49.txt` … `checks_history_D57_D58.txt`, `checks_history_D59_D63.txt` for the
 effect on each promotion, `checks_history_D64_D65.txt` for the analyst's method, `checks_history_D66_D68.txt` for
 FS2603A, the unknown Finance orders and the re-sent events' effect, `checks_history_D69.txt`
-for orders without a purchase event). The checks only read the exports.
+for orders without a purchase event, `checks_history_D70_D71.txt` and `checks_history_D72.txt` for
+pending by revenue per window and event ids across platforms). The checks only read the exports.
 
 D59–D63 compare each promotion window with **comparison windows**: the same weekday and
 clock hours 1–4 weeks earlier, leaving out any that overlap a promotion or fall before
@@ -58,15 +59,16 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
   month's export (D57). In promotion windows (D59): 43 promotions (FS2503A–FS2604C and
   BLACKFRI25) are affected; shifting the app orders back one hour moves 23,471 orders into
   their window and 1,616 out, and in-window net revenue for those 43 rises from
-  GHS 234.3 M to GHS 286.9 M (+22.4%). The revenue ratio rises by more than 10% for 31 of
+  GHS 234.3 M to GHS 286.9 M: GHS 52.5 M, which is 18.3% below the corrected figure
+  (equivalently, the correction adds 22.4%). The revenue ratio rises by more than 10% for 31 of
   them, falls by more than 10% for 4 (comparison windows move too), within 10% for 8.
-- **Effect on the client's number:** In-window revenue 18.3% too low across all 43 affected promotions; the ratio is too low by more than 10% in 31 of the 35 that move that much (D59). Silent: nothing in the report looks wrong.
+- **Effect on the client's number:** In-window revenue GHS 52.5 M too low across all 43 affected promotions, which is 18.3% below the corrected figure (equivalently, the correction adds 22.4%); the ratio is too low by more than 10% in 31 of the 35 that move that much (D59). Silent: nothing in the report looks wrong.
 - **What I did about it:**
   - Keep `order_ts` as it is. Add `order_ts_corrected` and a flag `clock_fix_applied`.
   - Orders with a purchase event: subtract 60 minutes if the channel is app and the purchase event is between 1 Mar 2025 00:00 and 30 Apr 2026 23:59 UTC (the D51 test).
   - Orders without a purchase event: subtract 60 minutes if the channel is app and `order_ts` is from 1 Mar 2025 01:00 up to (not including) 1 May 2026 00:00. Orders stamped 1 May 2026 00:00–00:59 are ambiguous: left unshifted, flagged `clock_fix_ambiguous` and logged.
   - Everything downstream uses `order_ts_corrected`.
-  - A single-month reprocess for month M reads purchase events from the last hour of month M−1, and event folders up to 7 days past the end of M for late arrivals (see "Folder date is arrival date").
+  - A single-month reprocess for month M reads purchase events from the last hour of month M−1, and the event folders listed under "Folder date is arrival date" for late arrivals.
 - **Residual risk:** The fallback and ambiguity rules cover orders without a purchase event. D69 found none in the current exports (0 of 2,894,210 orders), so both rules are guards for future exports.
 
 ### One bulk buyer is a third of all revenue — Severity: Critical
@@ -85,7 +87,7 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
   - The headline ratio excludes them.
   - Alert if any other customer orders a line of 20 or more units.
   - Why comparability gives way here: pending and returns are readings of a definition the analyst could reasonably hold, so we keep them. The bulk buyer is a different case. One customer's order timing makes up 6.7–56.3% of a window's revenue, so a ratio that includes them measures that customer, not the promotion. The with-buyer figure is still shown, so nothing is lost for comparison.
-- **Residual risk:** [Kemoko]
+- **Residual risk:** The flag is keyed on one id. A second bulk buyer ordering lines of fewer than 20 units wouldn't trip the alert. Assumes 100001 is one buyer and doesn't itself respond to promotions; if it does, the headline ratio leaves out a real effect (see Could not verify).
 
 ### November 2025 exported twice — Severity: Critical
 
@@ -106,7 +108,7 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
 - **What I did about it:**
   - For any line found in more than one export, the latest export wins.
   - The earlier copies go to quarantine as `superseded_by_later_export`.
-- **Residual risk:** [Kemoko]
+- **Residual risk:** Latest-wins assumes a later export is never less correct. D08 found no differences except status, and D65 found 0 lines repeated within one export. FS2511A–C and BLACKFRI25 are also in the clock span. The duplication was measured on the recorded clock, so the two corrections overlap and their effects don't simply add up.
 
 ### Event types renamed at the platform switch — Severity: High
 
@@ -122,7 +124,7 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
   - Map the old names to the new ones in curated events: `page_view` → `view`, `cart_add` → `add_to_cart`. The new names win because the new platform is current and holds most of the data.
   - Keep the original in `event_type_raw` and record the mapping in a config table.
   - A check fails the run if any event type is unmapped or the set of types differs between platforms.
-- **Residual risk:** [Kemoko]
+- **Residual risk:** Views per purchase (15.8) and cart adds per purchase (2.16) are the same on both platforms (D15), so the mapping looks safe. The run fails on any future unmapped type. Comparison windows that straddle the switch (FS2508A/B) depend on the mapping.
 
 ### Events sent twice (10–12 Feb 2026) — Severity: Medium
 
@@ -138,8 +140,8 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
   27.0 vs 33.16, purchases 31.86 vs 38.68; FS2602C views 35.46 vs 44.57, purchases 36.86
   vs 46.2.
 - **Effect on the client's number:** Event ratios cut by about 18% for FS2602A and about 20% for FS2602C (D68).
-- **What I did about it:** [Kemoko]
-- **Residual risk:** [Kemoko]
+- **What I did about it:** De-duplicate on `event_id`. Keep the copy with the earliest `ingest_date` (the original; D71 found the re-sent copy is always the later one); the rest go to quarantine as `duplicate_event`. If copies ever differ in any column, still keep the earliest, but log it as `duplicate_event_conflict` (D04 finds 0 today). The 429,495 quarantine rows make the reconciliation add up.
+- **Residual risk:** Assumes a re-send keeps the original `event_id`; D71 found no `event_id` on both platforms. A re-send with new ids wouldn't be caught by the key. Keep "purchase events per order line" (the D45 check) as a pipeline check to catch it.
 
 ### App discounts not recorded for one flash sale (FS2603A) — Severity: Medium
 
@@ -154,7 +156,7 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
   overstated by 14.1% (GHS 2,731,858.69 vs 2,394,819.13), ratio 23.32 vs 20.45.
 - **Effect on the client's number:** Revenue overstated by 14.1% on the corrected clock (10.9% on the recorded clock); ratio 23.32 → 20.45 (D66). Fixing the clock makes this finding larger.
 - **What I did about it:** Apply the 1,884 Finance rows that match a line.
-- **Residual risk:** [Kemoko]
+- **Residual risk:** Assumes Finance's discount values are right; nothing else in the data can confirm them. D48 found no other promotion with zero-discount lines, but a discount that is wrong without being zero wouldn't show up.
 
 ### `pending` means "too recent", not an outcome — Severity: Medium
 
@@ -203,8 +205,11 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
 - **Scale:** 158,061 old-platform events in the next month's folder (D11);
   new platform: 62.9 M same day, 9.0 M 1–2 days late, 0.7 M 3–7 days late (D12).
 - **Effect on the client's number:** None on either measure: the report and the pipeline both date events by their event time. Engineering risk: a single-month reprocess has to read later folders.
-- **What I did about it:** A single-month reprocess for month M reads event folders up to 7 days past the end of M, for late arrivals.
-- **Residual risk:** [Kemoko]
+- **What I did about it:** Reprocessing month M reads:
+  - old platform (months up to July 2025): the whole folder for month M+1;
+  - new platform: daily folders up to 7 days past the end of M;
+  - July 2025: both, because it straddles the switch.
+- **Residual risk:** Assumes no event arrives more than 7 days late; 7 is the longest lag seen (D12). Add a warning when any event's lag exceeds 7 days.
 
 ### No events for two days at the platform switch — Severity: Low
 
@@ -215,8 +220,8 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
   day around them has 110,000–243,000 events and 2,950–6,420 orders (D36). No promotion
   window or comparison window overlaps the gap (D63).
 - **Effect on the client's number:** None on promotions: no promotion or comparison window overlaps the gap (D63).
-- **What I did about it:** [Kemoko]
-- **Residual risk:** [Kemoko]
+- **What I did about it:** Change no rows. Mark 12–13 Jul 2025 as `data_gap` in the calendar table. Comparison-window selection leaves those days out, the same way it leaves out promotion overlaps. Note the gap beside July 2025 totals.
+- **Residual risk:** The missing days can't be recovered. If the comparison-window definition changes, the `data_gap` exclusion has to carry over. 13 Jul also has 0 orders, so the shop itself may have been down; the cause is unknown.
 
 ### Free-gift lines use products before their launch — Severity: Low
 
@@ -226,8 +231,8 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
 - **Scale:** 403 order lines, 32 products, 1,864 events; every order line concerned is a
   `FREEGIFT` line at price 0 (D56).
 - **Effect on the client's number:** None on revenue: every order line concerned is priced 0 (D56).
-- **What I did about it:** [Kemoko]
-- **Residual risk:** [Kemoko]
+- **What I did about it:** Keep the lines and events, and flag them `before_launch`. Don't quarantine them: they carry no revenue, and removing them would leave purchase events without matching order lines.
+- **Residual risk:** Assumes `launched_on` is right. If it's wrong, launch-date analysis is affected; revenue isn't.
 
 ### Events outside the history window — Severity: Low
 
@@ -236,13 +241,10 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
 - **How I detected it:** inventory (`year=2024/month=09`), D01, D10.
 - **Scale:** 113 before, 470 after (D10).
 - **Effect on the client's number:** 583 events (D10).
-- **What I did about it:** [Kemoko]
-- **Residual risk:** [Kemoko]
+- **What I did about it:** Quarantine as `outside_history_window`, with a sub-reason `before_start` or `after_end`. They aren't in curated events.
+- **Residual risk:** More late events could arrive in a later export. The quarantine rule handles them automatically; report the count on each run.
 
 ## Looked wrong, is not wrong
-
-Candidates from the checks. **[Kemoko]** to confirm each one, and to move any you disagree
-with into the findings above.
 
 | Apparent problem | Why it looks wrong | Why it is actually fine |
 |---|---|---|
@@ -253,12 +255,12 @@ with into the findings above.
 | `FREEGIFT` lines at price 0, discount 0, code not in the calendar | Zero revenue, unknown code | Ordered inside flash-sale windows only, one extra line on some promo orders (D38, D40, D47) |
 | Black Friday: 24 h, category `ALL`, hero product in another category | Not a two-hour flash sale; unknown category | A site-wide sale by design (D29, D30, D41) |
 | New platform prices in pesewas | 100× the cedi price | ÷100 equals the list price on 92.8% of priced events (old platform in cedis: 92.2%); none are higher; the rest are promo prices or free gifts at 0 (D21) |
-| 1st-of-month orders in the previous month's export | Wrong month | All are app orders explained by the one-hour clock (D57) |
-| Promo lines after the window closed | Outside the promotion | All are app orders explained by the one-hour clock (D57) |
 | Products at 14.4% and 11.5% of all activity | Suspiciously concentrated | Same share in events and order lines (D54): real demand, a performance concern rather than a data error |
-| Lagos among Ghanaian cities | Not in Ghana | [Kemoko]: consistent across both platforms and orders (D15, D16) |
+| Lagos among Ghanaian cities | Not in Ghana | Appears on both platforms and in orders (D15, D16). A value that persists across a platform change looks like a real delivery destination, not corruption. Whether Kloud Kart delivers to Nigeria is a business fact the data can't confirm (see Could not verify) |
 
 ## Could not verify
 
 - **The 5 Finance refunds (GHS 1,136).** All were raised on 18 Sep 2026 and name order ids from 91.9 to 97.8 million. Exported orders run from 1,000,000 to 3,894,209, and no event carries these ids. We can't tell whether they are orders from another system, typos or test rows (D67).
 - **The analyst's report.** It has never produced full-history numbers, so we can't tell whether Nana has seen any of these effects in a partial run.
+- **Whether Kloud Kart delivers to Lagos.**
+- **Why the app clock was off.** The offset of exactly one hour equals Nigeria's UTC+1, so an app set to Lagos time is one hypothesis. D50 found it affects app orders in every city, which fits an app-wide setting. That's a hypothesis only.

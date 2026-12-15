@@ -955,6 +955,55 @@ CHECKS: list[tuple[str, str, str]] = [
                count_if(o.ts >= TIMESTAMP '2026-05-01 00:00:00'
                         AND o.ts < TIMESTAMP '2026-05-01 01:00:00') AS all_orders_ambiguous_hour
         FROM o LEFT JOIN pe USING (order_id) GROUP BY 1 ORDER BY 1"""),
+    ("D70", "Share of net revenue that is pending, per single window (promotion and each comparison "
+            "window, latest copy, cancelled left out, recorded clock): windows over 50%, and the "
+            "highest comparison window", "WITH "
+        + WINDOWS + "," + OL_CLOCKS + """,
+        j AS (SELECT w.promo_code, w.kind, w.weeks_before,
+                     sum(l.net) AS net, sum(CASE WHEN l.status = 'pending' THEN l.net ELSE 0 END) AS pending_net
+              FROM win_days w JOIN lines l ON to_date(l.rec_ts) = w.d
+              WHERE l.status <> 'cancelled' AND l.rec_ts >= w.s AND l.rec_ts < w.e
+                AND (w.category = 'ALL' OR l.category = w.category)
+              GROUP BY 1, 2, 3),
+        p AS (SELECT *, round(100 * pending_net / nullif(net, 0), 1) AS pct_pending_net FROM j)
+        SELECT 'over 50%' AS what, kind, promo_code, weeks_before, pct_pending_net FROM p
+        WHERE pct_pending_net > 50
+        UNION ALL
+        SELECT 'highest comparison window', kind, promo_code, weeks_before, pct_pending_net
+        FROM (SELECT * FROM p WHERE kind = 'comparison' ORDER BY pct_pending_net DESC LIMIT 3)
+        UNION ALL
+        SELECT 'lowest promotion window over 5%', kind, promo_code, weeks_before, pct_pending_net
+        FROM (SELECT * FROM p WHERE kind = 'promo' AND pct_pending_net > 5
+              ORDER BY pct_pending_net LIMIT 1)
+        ORDER BY 1 DESC, 5 DESC"""),
+    ("D71", "event_id shared between the two platforms, and which copy of each repeated event has the "
+            "earliest ingest date", """
+        SELECT 'event ids on both platforms' AS what, count(*) AS n
+        FROM (SELECT DISTINCT event_id FROM events WHERE platform = 'v1') a
+        JOIN (SELECT DISTINCT event_id FROM events WHERE platform = 'v2') b USING (event_id)
+        UNION ALL
+        SELECT 'repeated events whose resend copy is not the latest ingest date', count(*)
+        FROM (SELECT event_id,
+                     max(CASE WHEN source_file LIKE '%-resend.parquet' THEN ingest_date END) AS resend_date,
+                     max(CASE WHEN source_file NOT LIKE '%-resend.parquet' THEN ingest_date END) AS original_date
+              FROM events WHERE platform = 'v2' GROUP BY 1 HAVING count(*) > 1)
+        WHERE resend_date IS NULL OR original_date IS NULL OR resend_date <= original_date"""),
+    ("D72", "Share of net revenue that is pending in each promotion's comparison baseline (all its "
+            "comparison windows pooled, as they enter the ratio): distribution and the highest", "WITH "
+        + WINDOWS + "," + OL_CLOCKS + """,
+        j AS (SELECT w.promo_code, sum(l.net) AS net,
+                     sum(CASE WHEN l.status = 'pending' THEN l.net ELSE 0 END) AS pending_net
+              FROM win_days w JOIN lines l ON to_date(l.rec_ts) = w.d
+              WHERE w.kind = 'comparison' AND l.status <> 'cancelled'
+                AND l.rec_ts >= w.s AND l.rec_ts < w.e
+                AND (w.category = 'ALL' OR l.category = w.category)
+              GROUP BY 1),
+        p AS (SELECT promo_code, round(100 * pending_net / nullif(net, 0), 1) AS pct FROM j)
+        SELECT 'promotions with a comparison baseline' AS what, count(*) AS n, max(pct) AS max_pct
+        FROM p
+        UNION ALL SELECT 'baseline over 50% pending', count_if(pct > 50), NULL FROM p
+        UNION ALL SELECT 'baseline over 25% pending', count_if(pct > 25), NULL FROM p
+        UNION ALL SELECT 'baseline over 10% pending', count_if(pct > 10), NULL FROM p"""),
 ]
 
 
