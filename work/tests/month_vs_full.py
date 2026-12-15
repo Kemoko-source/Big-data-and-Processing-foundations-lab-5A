@@ -1,0 +1,115 @@
+"""Single-month reprocess vs full rebuild: same rows, and no other month touched.
+
+    month_vs_full.py snapshot <json>
+        Record the current snapshot id of events, order_lines and quarantine.
+    month_vs_full.py compare <YYYY-MM> <full.json> <before.json>
+        After `run_pipeline.py --month YYYY-MM`, compare that month with the full rebuild:
+          1. contents: rows of month M now vs rows of month M in the full-rebuild snapshot
+             (<full.json>), every column except run_id, EXCEPT ALL both ways (so a duplicate
+             row counts too). Both differences must be 0.
+          2. isolation: every data file the month run added or removed (now vs <before.json>,
+             the snapshot just before the month run) is in a month-M partition; for
+             quarantine, in the events or order_lines partition of month M.
+        Prints PASS or FAIL per check; exits 1 on any FAIL.
+
+Driven by scripts/month_vs_full.sh. Iceberg time travel: DataFrameReader option
+versionAsOf (Spark 4.1.3 docs, /docs/4.1.3/sql-ref-syntax-qry-select-time-travel.html).
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import sys
+
+from pyspark.sql import DataFrame, SparkSession
+from pyspark.sql import functions as F
+
+from kloudkart import tables
+from kloudkart.events import month_bounds
+from kloudkart.session import build_spark
+
+# table -> (time column that decides the month, extra filter for quarantine rows)
+TIME_COLUMN = {tables.EVENTS: "event_ts", tables.ORDER_LINES: "order_ts_corrected",
+               tables.QUARANTINE: "period_ts"}
+QUARANTINE_SOURCES = ("events", "order_lines")
+
+
+def current_snapshot(spark: SparkSession, table: str) -> int:
+    return spark.sql(f"SELECT snapshot_id FROM {table}.snapshots "
+                     "ORDER BY committed_at DESC LIMIT 1").first()[0]
+
+
+def at(spark: SparkSession, table: str, snapshot: int | None) -> DataFrame:
+    reader = spark.read
+    if snapshot is not None:
+        reader = reader.option("versionAsOf", snapshot)
+    return reader.table(table)
+
+
+def month_rows(df: DataFrame, table: str, month: dt.date) -> DataFrame:
+    start, end = month_bounds(month)
+    column = F.col(TIME_COLUMN[table])
+    df = df.filter((column >= F.lit(start)) & (column < F.lit(end)))
+    if table == tables.QUARANTINE:
+        df = df.filter(F.col("source_table").isin(*QUARANTINE_SOURCES))
+    return df.drop("run_id")
+
+
+def month_index(month: dt.date) -> int:
+    """Iceberg months() partition value: months since January 1970."""
+    return (month.year - 1970) * 12 + month.month - 1
+
+
+def files(spark: SparkSession, table: str, snapshot: int | None) -> DataFrame:
+    return at(spark, f"{table}.files", snapshot).select("file_path", "partition")
+
+
+def main() -> int:
+    spark = build_spark("month-vs-full")
+    mode = sys.argv[1]
+    if mode == "snapshot":
+        ids = {t: current_snapshot(spark, t) for t in TIME_COLUMN}
+        with open(sys.argv[2], "w") as out:
+            json.dump(ids, out, indent=1)
+        print(f"# snapshots {ids}")
+        spark.stop()
+        return 0
+
+    month = dt.date.fromisoformat(sys.argv[2] + "-01")
+    full = json.load(open(sys.argv[3]))
+    before = json.load(open(sys.argv[4]))
+    failed = False
+    print(f"# month {month:%Y-%m} vs full rebuild snapshots {full}")
+    for table in TIME_COLUMN:
+        now = month_rows(at(spark, table, None), table, month)
+        then = month_rows(at(spark, table, full[table]), table, month)
+        rows_now, rows_then = now.count(), then.count()
+        only_now = now.exceptAll(then).count()
+        only_then = then.exceptAll(now).count()
+        ok = only_now == 0 and only_then == 0 and rows_now == rows_then
+        failed |= not ok
+        print(f"# {'PASS' if ok else 'FAIL'} contents {table}: month run {rows_now:,} rows, "
+              f"full rebuild {rows_then:,} rows; only in month run {only_now:,}, "
+              f"only in full rebuild {only_then:,}")
+
+        old, new = files(spark, table, before[table]), files(spark, table, None)
+        changed = new.join(old, "file_path", "left_anti").withColumn("change", F.lit("added")) \
+            .unionByName(old.join(new, "file_path", "left_anti").withColumn("change", F.lit("removed")))
+        month_field = [f for f in changed.schema["partition"].dataType.names if f.endswith("_month")][0]
+        outside = F.col(f"partition.{month_field}") != month_index(month)
+        if table == tables.QUARANTINE:
+            outside = outside | ~F.col("partition.source_table").isin(*QUARANTINE_SOURCES)
+        n_changed = changed.count()
+        n_outside = changed.filter(outside).count()
+        # A month with rows must have been rewritten (n_changed > 0); a month with no rows in
+        # this table (e.g. no quarantined events) correctly changes no file at all.
+        ok = n_outside == 0 and (n_changed > 0 or rows_now == 0)
+        failed |= not ok
+        print(f"# {'PASS' if ok else 'FAIL'} isolation {table}: {n_changed} data files added or "
+              f"removed, {n_outside} of them outside month {month:%Y-%m}")
+    spark.stop()
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

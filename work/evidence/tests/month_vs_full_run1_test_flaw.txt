@@ -1,0 +1,59 @@
+# 2026-12-15T14:51:30Z month_vs_full.sh 2025-07 2025-11 2026-02 2026-04
+# snapshots {'lake.curated.events': 7272787736444015887, 'lake.curated.order_lines': 9126980723686764516, 'lake.curated.quarantine': 1531060593045548035}
+# snapshots {'lake.curated.events': 7272787736444015887, 'lake.curated.order_lines': 9126980723686764516, 'lake.curated.quarantine': 1531060593045548035}
+# run 20261215T145208Z-cd2e23: month 2025-07, data /home/jovyan/data/history, stages ['events', 'order_lines'], Spark 4.1.3, local[4], app local-1797346330100
+# stage events: 3,908,530 rows in scope = 3,908,530 curated + 0 quarantined, 82.4 s
+#   {"files_read": 2412, "quarantine_by_reason": {}, "snapshot_events": 5341471093174570081, "snapshot_quarantine": 6198849033369625832, "warnings": {"arrived_more_than_7_days_late": 0}}
+# stage order_lines: 184,916 rows in scope = 184,916 curated + 0 quarantined, 24.2 s
+#   {"before_launch_lines": 19, "clock_fix_applied": 79397, "exports_read": ["2025-07-02", "2025-08-02", "2025-09-02"], "files_read": 3, "quarantine_by_reason": {}, "snapshot_order_lines": 6700651626764424299, "snapshot_quarantine": 7087436511256783523, "warnings": {"clock_fix_ambiguous": 0, "lines_of_20_plus_units_not_bulk_buyer": 0, "misfiled_export": 0}}
+# run 20261215T145208Z-cd2e23 succeeded in 111.3 s
+# month 2025-07 vs full rebuild snapshots {'lake.curated.events': 7272787736444015887, 'lake.curated.order_lines': 9126980723686764516, 'lake.curated.quarantine': 1531060593045548035}
+# PASS contents lake.curated.events: month run 3,908,530 rows, full rebuild 3,908,530 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.events: 2 data files added or removed, 0 of them outside month 2025-07
+# PASS contents lake.curated.order_lines: month run 184,916 rows, full rebuild 184,916 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.order_lines: 2 data files added or removed, 0 of them outside month 2025-07
+# PASS contents lake.curated.quarantine: month run 0 rows, full rebuild 0 rows; only in month run 0, only in full rebuild 0
+# FAIL isolation lake.curated.quarantine: 0 data files added or removed, 0 of them outside month 2025-07
+# snapshots {'lake.curated.events': 5341471093174570081, 'lake.curated.order_lines': 6700651626764424299, 'lake.curated.quarantine': 7087436511256783523}
+# run 20261215T145544Z-1232aa: month 2025-11, data /home/jovyan/data/history, stages ['events', 'order_lines'], Spark 4.1.3, local[4], app local-1797346545716
+# stage events: 4,670,547 rows in scope = 4,670,547 curated + 0 quarantined, 63.2 s
+#   {"files_read": 37, "quarantine_by_reason": {}, "snapshot_events": 4646030771359323854, "snapshot_quarantine": 5707227065211046288, "warnings": {"arrived_more_than_7_days_late": 0}}
+# stage order_lines: 441,622 rows in scope = 220,811 curated + 220,811 quarantined, 35.0 s
+#   {"before_launch_lines": 32, "clock_fix_applied": 95108, "exports_read": ["2025-11-02", "2025-12-02", "2026-01-02", "2026-01-05"], "files_read": 4, "quarantine_by_reason": {"superseded_by_later_export/kept export 2026-01-05": 220811}, "snapshot_order_lines": 5397934420229117625, "snapshot_quarantine": 101239351769466049, "warnings": {"clock_fix_ambiguous": 0, "lines_of_20_plus_units_not_bulk_buyer": 0, "misfiled_export": 0}}
+# run 20261215T145544Z-1232aa succeeded in 102.9 s
+# month 2025-11 vs full rebuild snapshots {'lake.curated.events': 7272787736444015887, 'lake.curated.order_lines': 9126980723686764516, 'lake.curated.quarantine': 1531060593045548035}
+# PASS contents lake.curated.events: month run 4,670,547 rows, full rebuild 4,670,547 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.events: 2 data files added or removed, 0 of them outside month 2025-11
+# PASS contents lake.curated.order_lines: month run 220,811 rows, full rebuild 220,811 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.order_lines: 2 data files added or removed, 0 of them outside month 2025-11
+# PASS contents lake.curated.quarantine: month run 220,811 rows, full rebuild 220,811 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.quarantine: 2 data files added or removed, 0 of them outside month 2025-11
+# snapshots {'lake.curated.events': 4646030771359323854, 'lake.curated.order_lines': 5397934420229117625, 'lake.curated.quarantine': 101239351769466049}
+# run 20261215T145928Z-b1c63b: month 2026-02, data /home/jovyan/data/history, stages ['events', 'order_lines'], Spark 4.1.3, local[4], app local-1797346770470
+# stage events: 4,849,196 rows in scope = 4,419,701 curated + 429,495 quarantined, 89.2 s
+#   {"files_read": 36, "quarantine_by_reason": {"duplicate_event": 429495}, "snapshot_events": 6253510575782688016, "snapshot_quarantine": 5642001946366070887, "warnings": {"arrived_more_than_7_days_late": 0}}
+# stage order_lines: 209,168 rows in scope = 209,168 curated + 0 quarantined, 23.2 s
+#   {"before_launch_lines": 4, "clock_fix_applied": 89883, "exports_read": ["2026-02-02", "2026-03-02", "2026-04-02"], "files_read": 3, "quarantine_by_reason": {}, "snapshot_order_lines": 8997856781982294113, "snapshot_quarantine": 6234721008165199906, "warnings": {"clock_fix_ambiguous": 0, "lines_of_20_plus_units_not_bulk_buyer": 0, "misfiled_export": 0}}
+# run 20261215T145928Z-b1c63b succeeded in 117.0 s
+# month 2026-02 vs full rebuild snapshots {'lake.curated.events': 7272787736444015887, 'lake.curated.order_lines': 9126980723686764516, 'lake.curated.quarantine': 1531060593045548035}
+# PASS contents lake.curated.events: month run 4,419,701 rows, full rebuild 4,419,701 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.events: 2 data files added or removed, 0 of them outside month 2026-02
+# PASS contents lake.curated.order_lines: month run 209,168 rows, full rebuild 209,168 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.order_lines: 2 data files added or removed, 0 of them outside month 2026-02
+# PASS contents lake.curated.quarantine: month run 429,495 rows, full rebuild 429,495 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.quarantine: 2 data files added or removed, 0 of them outside month 2026-02
+# snapshots {'lake.curated.events': 6253510575782688016, 'lake.curated.order_lines': 8997856781982294113, 'lake.curated.quarantine': 6234721008165199906}
+# run 20261215T150330Z-0d72ac: month 2026-04, data /home/jovyan/data/history, stages ['events', 'order_lines'], Spark 4.1.3, local[4], app local-1797347011841
+# stage events: 4,948,750 rows in scope = 4,948,750 curated + 0 quarantined, 60.3 s
+#   {"files_read": 37, "quarantine_by_reason": {}, "snapshot_events": 5210979470927880636, "snapshot_quarantine": 8426976216269695982, "warnings": {"arrived_more_than_7_days_late": 0}}
+# stage order_lines: 234,760 rows in scope = 234,760 curated + 0 quarantined, 26.2 s
+#   {"before_launch_lines": 0, "clock_fix_applied": 101150, "exports_read": ["2026-04-02", "2026-05-02", "2026-06-02"], "files_read": 3, "quarantine_by_reason": {}, "snapshot_order_lines": 40540056737073654, "snapshot_quarantine": 3114466640335497748, "warnings": {"clock_fix_ambiguous": 0, "lines_of_20_plus_units_not_bulk_buyer": 0, "misfiled_export": 0}}
+# run 20261215T150330Z-0d72ac succeeded in 91.0 s
+# month 2026-04 vs full rebuild snapshots {'lake.curated.events': 7272787736444015887, 'lake.curated.order_lines': 9126980723686764516, 'lake.curated.quarantine': 1531060593045548035}
+# PASS contents lake.curated.events: month run 4,948,750 rows, full rebuild 4,948,750 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.events: 2 data files added or removed, 0 of them outside month 2026-04
+# PASS contents lake.curated.order_lines: month run 234,760 rows, full rebuild 234,760 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.order_lines: 2 data files added or removed, 0 of them outside month 2026-04
+# PASS contents lake.curated.quarantine: month run 0 rows, full rebuild 0 rows; only in month run 0, only in full rebuild 0
+# FAIL isolation lake.curated.quarantine: 0 data files added or removed, 0 of them outside month 2026-04
+# overall: FAIL
