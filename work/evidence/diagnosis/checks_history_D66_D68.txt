@@ -1,0 +1,45 @@
+# Diagnosis of /home/jovyan/data/history (staged copy reused)
+# Spark 4.1.3, master local[4], started 2026-12-15 08:01:16 UTC
+# reused staged events at /home/jovyan/lake/scratch/diagnosis/history/events
+# reused staged ol at /home/jovyan/lake/scratch/diagnosis/history/ol
+
+## D66  FS2603A: in-window net revenue before and after Finance's corrections, on the recorded and the corrected clock, and the revenue ratio (latest copy, cancelled left out)
++---------+-------------------------+--------------+-------------+--------------+------------------+----------------+---------------+
+|clock    |corrected_lines_in_window|net_before_fin|net_after_fin|pct_overstated|comparison_windows|ratio_before_fin|ratio_after_fin|
++---------+-------------------------+--------------+-------------+--------------+------------------+----------------+---------------+
+|recorded |837                      |2026189.61    |1827705.85   |10.9          |4                 |17.68           |15.94          |
+|corrected|1768                     |2731858.69    |2394819.13   |14.1          |4                 |23.32           |20.45          |
++---------+-------------------------+--------------+-------------+--------------+------------------+----------------+---------------+
+
+(D66 took 64.7 s)
+
+## D67  The 5 Finance refunds for orders in no export: date raised, any events carrying the order id, and how the order number compares with the exported ones
++-----------+-------+--------------------+----------+-------------------------+-----------+---------------+---------------+
+|order_id   |line_no|correct_discount_ghs|raised_on |events_with_this_order_id|first_event|min_exported_no|max_exported_no|
++-----------+-------+--------------------+----------+-------------------------+-----------+---------------+---------------+
+|KK-91950602|1      |120.00              |2026-09-18|0                        |NULL       |1000000        |3894209        |
+|KK-92266425|1      |198.00              |2026-09-18|0                        |NULL       |1000000        |3894209        |
+|KK-94277295|1      |100.00              |2026-09-18|0                        |NULL       |1000000        |3894209        |
+|KK-97696443|1      |372.00              |2026-09-18|0                        |NULL       |1000000        |3894209        |
+|KK-97820888|1      |346.00              |2026-09-18|0                        |NULL       |1000000        |3894209        |
++-----------+-------+--------------------+----------+-------------------------+-----------+---------------+---------------+
+
+(D67 took 26.5 s)
+
+## D68  Re-sent events (D62): FS2602A and FS2602C event counts in the window vs their comparison windows, with and without the second copies
++----------+-----------+---------+--------------+-------------------------+------------------+-----------------+--------------------+
+|promo_code|event_type |in_window|comparison_all|comparison_without_copies|comparison_windows|ratio_with_copies|ratio_without_copies|
++----------+-----------+---------+--------------+-------------------------+------------------+-----------------+--------------------+
+|FS2602A   |add_to_cart|9885     |1428          |1162                     |4                 |27.69            |34.03               |
+|FS2602A   |purchase   |4922     |618           |509                      |4                 |31.86            |38.68               |
+|FS2602A   |view       |71528    |10598         |8629                     |4                 |27.0             |33.16               |
+|FS2602A   |wishlist   |3821     |575           |469                      |4                 |26.58            |32.59               |
+|FS2602C   |add_to_cart|10426    |1164          |919                      |4                 |35.83            |45.38               |
+|FS2602C   |purchase   |5151     |559           |446                      |4                 |36.86            |46.2                |
+|FS2602C   |view       |75883    |8561          |6810                     |4                 |35.46            |44.57               |
+|FS2602C   |wishlist   |4071     |427           |341                      |4                 |38.14            |47.75               |
++----------+-----------+---------+--------------+-------------------------+------------------+-----------------+--------------------+
+
+(D68 took 21.0 s)
+
+# 3 checks finished in 115 s

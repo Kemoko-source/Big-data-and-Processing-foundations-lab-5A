@@ -1,7 +1,7 @@
 # Data findings — Kloud Kart
 
-> **DRAFT.** Still to do: the Summary, one residual-risk line (**[Kemoko]**), the pending
-> threshold, and the curated-side reconciliation rows once the pipeline exists.
+> **DRAFT.** Still to do once the pipeline exists: the curated-side reconciliation rows, then
+> confirm the Summary's last two statements.
 
 Every number below comes from `work/diagnosis/diagnose.py` (check ids D01–D72) run on the
 full `cohort_1` history, Spark 4.1.3 in local[4] mode, container limits 4 CPU / 6 GB.
@@ -21,7 +21,12 @@ the analyst's report.
 
 ## Summary
 
-**[Kemoko]**
+> Draft. The last two statements before the questions become true only once the pipeline
+> and the curated-side reconciliation exist; confirm them then and remove this note.
+
+Three problems in the exports change which promotions look successful. From March 2025 to April 2026 every app order was stamped one hour late, which pushes orders out of the short flash-sale windows and makes 43 promotions' revenue about 18% lower than it should be. One customer buys in bulk, 20 to 200 units per order line where no other customer buys more than 19, and accounts for a third of all revenue. Depending on when it happens to order, it can make a promotion look much better or worse than it was. November 2025 was exported twice, so the current report's method would roughly double revenue for Black Friday 2025 and the three November flash sales. Our figures correct the clock and the duplicate export, show every promotion with and without this customer, and mark 12 recent promotions, including Black Friday 2024, as provisional because their orders weren't settled when they were exported. Every row in the raw exports is accounted for, either in the cleaned data or set aside with a recorded reason.
+
+Three questions for you: should returned orders count toward net revenue, can you send a fresh export for the periods still marked pending, and do Finance's five refunds for orders we can't find (GHS 1,136) come from another system?
 
 ## Reconciliation
 
@@ -178,7 +183,7 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
   - Each line takes its status from the latest export that contains it.
   - Pending lines count as sales, the same as the report's method ((a) = (b) outside November, D64).
   - Every promotion window and every comparison window gets a % pending column.
-  - A promotion is marked provisional if its own window, or any of its comparison windows, is more than 5% pending.
+  - Marked provisional if the promotion's own window, or its pooled comparison baseline, is more than 50% pending by revenue. At D65's cancellation rate, that means an expected overstatement of about 2.5% or more. The rule catches exactly the 12 promotions (D70, D72). Every window still shows its % pending.
   - Recommend asking Nana for a fresh export covering the affected periods.
 - **Residual risk:** About 3.0–4.2% of revenue in the 12 promotions is probably cancelled later (D65 rates). The pipeline still counts it, and only a fresh export can fix it.
 
@@ -191,11 +196,11 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
   on 18 Sep 2026; no event carries their order ids, and their numbers (91.9–97.8 million)
   are far outside the range of every exported order (1,000,000–3,894,209) (D67), so they
   cannot be dated.
-- **Effect on the client's number:** GHS 1,136 unapplied, plus 2 lines discounted twice if applied naively.
+- **Effect on the client's number:** None measurable on the promotion figures. The 5 refunds (GHS 1,136) can't be dated, so they can't be placed in any window (D67). The 2 repeated rows set the same `correct_discount_ghs` as the FS2603A rows they repeat, so applying them changes nothing (D31, D34, D44).
 - **What I did about it:**
   - The 5 refunds for orders in no export go to quarantine as `order_not_in_export` and are listed for Finance.
   - The 2 repeated rows are applied once; the extra copies go to quarantine as `duplicate_correction`.
-- **Residual risk:** [Kemoko]
+- **Residual risk:** If the 5 refunds are real, GHS 1,136 of revenue is overstated somewhere we can't see. Repeats are harmless only because corrections are applied as "set the value", never "add to it". The pipeline checks that each line has exactly one distinct corrected value, and fails the run if a future Finance file gives two different values for the same line (0 such lines today, D34).
 
 ### Folder date is arrival date, not event date — Severity: Low
 
@@ -262,5 +267,6 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
 
 - **The 5 Finance refunds (GHS 1,136).** All were raised on 18 Sep 2026 and name order ids from 91.9 to 97.8 million. Exported orders run from 1,000,000 to 3,894,209, and no event carries these ids. We can't tell whether they are orders from another system, typos or test rows (D67).
 - **The analyst's report.** It has never produced full-history numbers, so we can't tell whether Nana has seen any of these effects in a partial run.
+- **Customer 100001.** Whether it is one buyer or several sharing an account; whether it buys to resell (lines of 20–200 units suggest so, but the data records no customer type); and whether its buying responds to promotions. Its share of window revenue ranges from 6.7% to 56.3% (D60). That could be a response to promotions or just when it happens to order, and with a single customer the data can't tell the two apart.
 - **Whether Kloud Kart delivers to Lagos.**
 - **Why the app clock was off.** The offset of exactly one hour equals Nigeria's UTC+1, so an app set to Lagos time is one hypothesis. D50 found it affects app orders in every city, which fits an app-wide setting. That's a hypothesis only.
