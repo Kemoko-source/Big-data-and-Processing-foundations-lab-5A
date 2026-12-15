@@ -74,7 +74,9 @@ _DDL = {
             category            STRING        COMMENT 'from the products table at write time',
             quantity            INT,
             unit_price_ghs      DECIMAL(12,2),
-            discount_ghs        DECIMAL(12,2) COMMENT 'as exported',
+            discount_ghs        DECIMAL(12,2) COMMENT 'use this one: as exported, or as corrected by Finance',
+            discount_exported_ghs DECIMAL(12,2) COMMENT 'as exported',
+            corrected_on        DATE          COMMENT 'raised_on of the Finance correction applied; NULL = none',
             promo_code          STRING,
             order_ts            TIMESTAMP     COMMENT 'as exported (UTC)',
             order_ts_corrected  TIMESTAMP     COMMENT 'app clock fix applied; use this one',
@@ -139,6 +141,15 @@ _DDL = {
         TBLPROPERTIES ('format-version' = '2')""",
 }
 
+# Columns added after a table was first created: (table, column, type, position, comment).
+# Added with ALTER TABLE ... ADD COLUMN (Iceberg schema evolution: metadata only, no data
+# file rewritten; iceberg.apache.org/docs/1.11.0/spark-ddl/, "ALTER TABLE ... ADD COLUMN").
+_ADDED_COLUMNS = [
+    (ORDER_LINES, "discount_exported_ghs", "DECIMAL(12,2)", "AFTER discount_ghs", "as exported"),
+    (ORDER_LINES, "corrected_on", "DATE", "AFTER discount_exported_ghs",
+     "raised_on of the Finance correction applied; NULL = none"),
+]
+
 # Write order per curated table: rows of one month go to the same write tasks (hash on
 # the month partition) and are sorted by this column within each task.
 _WRITE_ORDER = {EVENTS: "event_ts", ORDER_LINES: "order_ts_corrected"}
@@ -166,6 +177,12 @@ def ensure_tables(spark: SparkSession) -> list[str]:
         if not exists:
             spark.sql(ddl)
             created.append(name)
+        if exists:
+            have = {f.name for f in spark.table(name).schema.fields}
+            for table, column, dtype, position, comment in _ADDED_COLUMNS:
+                if table == name and column not in have:
+                    spark.sql(f"ALTER TABLE {name} ADD COLUMN {column} {dtype} "
+                              f"COMMENT '{comment}' {position}")
         if name in _WRITE_ORDER:
             _ensure_write_order(spark, name, _WRITE_ORDER[name])
         if exists:

@@ -19,6 +19,8 @@ Rules (data_findings.md):
   - is_bulk_buyer from config.bulk_buyers; any other customer with a line of 20 or more
     units is counted as a warning (D53)
   - before_launch is a flag only (free-gift lines, D56)
+  - discount_ghs is written as exported (also kept in discount_exported_ghs); the
+    corrections stage then sets Finance's values with a MERGE
   - every row in scope ends up in exactly one of the two tables: checked, or the run fails
 
 Month M is decided by order_ts_corrected. A month run reads every export file whose
@@ -52,7 +54,7 @@ BULK_QUANTITY = 20   # no customer but the bulk buyer has a line of 20 or more u
 
 CURATED_COLUMNS = (
     "order_id", "line_no", "customer_id", "product_id", "category", "quantity",
-    "unit_price_ghs", "discount_ghs", "promo_code", "order_ts", "order_ts_corrected",
+    "unit_price_ghs", "discount_ghs", "discount_exported_ghs", "corrected_on", "promo_code", "order_ts", "order_ts_corrected",
     "clock_fix_applied", "clock_fix_ambiguous", "channel", "city", "status", "is_bulk_buyer",
     "before_launch", "export_date", "exported_at", "schema_version", "source_file")
 
@@ -177,6 +179,8 @@ def _classify(rows: DataFrame, products: DataFrame, bulk: DataFrame) -> DataFram
               .when(F.col("product_id").isNull() | F.col("category").isNull(), "unknown_product")
               .when(F.col("customer_id").isNull(), "invalid_customer_id"))
     return (rows.withColumn("reason", reason)
+                .withColumn("discount_exported_ghs", F.col("discount_ghs"))
+                .withColumn("corrected_on", F.lit(None).cast("date"))
                 .withColumn("detail", F.when(F.col("reason") == "superseded_by_later_export",
                                              F.concat(F.lit("kept export "),
                                                       F.col("latest_export").cast("string"))))

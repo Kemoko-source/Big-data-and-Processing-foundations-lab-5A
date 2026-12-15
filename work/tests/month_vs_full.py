@@ -31,7 +31,7 @@ from kloudkart.session import build_spark
 # table -> (time column that decides the month, extra filter for quarantine rows)
 TIME_COLUMN = {tables.EVENTS: "event_ts", tables.ORDER_LINES: "order_ts_corrected",
                tables.QUARANTINE: "period_ts"}
-QUARANTINE_SOURCES = ("events", "order_lines")
+QUARANTINE_SOURCES = ("events", "order_lines", "corrections")
 
 
 def current_snapshot(spark: SparkSession, table: str) -> int:
