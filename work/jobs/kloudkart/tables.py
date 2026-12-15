@@ -55,7 +55,7 @@ _DDL = {
         USING iceberg
         PARTITIONED BY (months(event_ts))
         TBLPROPERTIES ('format-version' = '2',
-                       'write.distribution-mode' = 'range',
+                       'write.distribution-mode' = 'hash',
                        'write.parquet.row-group-size-bytes' = '8388608')""",
     QUARANTINE: f"""
         CREATE TABLE {QUARANTINE} (
@@ -97,19 +97,32 @@ _DDL = {
 }
 
 
+def _ensure_events_write_order(spark: SparkSession) -> None:
+    """Rows of one month go to the same write tasks (hash on the month partition) and are
+    sorted by event_ts within each task. Iceberg SQL extension; sets
+    write.distribution-mode = hash (iceberg.apache.org/docs/1.11.0/spark-ddl/, "ALTER
+    TABLE ... WRITE"). Replaced the global sort (WRITE ORDERED BY = range) in tuning
+    attempt 6: the range write sampled every classified row before shuffling it.
+    Runs only when the table is not set up this way yet, so no metadata churn per run."""
+    props = {r.key: r.value for r in spark.sql(f"SHOW TBLPROPERTIES {EVENTS}").collect()}
+    if props.get("write.distribution-mode") != "hash" or "event_ts" not in props.get("sort-order", ""):
+        spark.sql(f"ALTER TABLE {EVENTS} WRITE DISTRIBUTED BY PARTITION LOCALLY ORDERED BY event_ts")
+
+
 def ensure_tables(spark: SparkSession) -> list[str]:
     """ensure_tables <spark>: create any missing namespace and table; returns the tables created."""
     created = []
     for namespace in ("lake.curated", "lake.ops", "lake.config"):
         spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {namespace}")
     for name, ddl in _DDL.items():
-        if spark.catalog.tableExists(name):
-            continue
-        spark.sql(ddl)
-        created.append(name)
+        exists = spark.catalog.tableExists(name)
+        if not exists:
+            spark.sql(ddl)
+            created.append(name)
         if name == EVENTS:
-            # Iceberg SQL extension: the table's sort order, used by every write.
-            spark.sql(f"ALTER TABLE {EVENTS} WRITE ORDERED BY event_ts")
+            _ensure_events_write_order(spark)
+        if exists:
+            continue
         if name == EVENT_TYPE_MAP:
             schema = T.StructType([T.StructField(c, T.StringType(), False)
                                    for c in ("platform", "event_type_raw", "event_type")])
