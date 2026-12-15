@@ -1,0 +1,15 @@
+ Container kk05a-pandas-run-1b7e3c1ffd78 Creating 
+ Container kk05a-pandas-run-1b7e3c1ffd78 Created 
+# Pandas baseline: data=/home/jovyan/lake/scratch/baseline/days_21
+# started 2026-12-15 08:48:44 UTC
+# limits: memory.max=2147483648 memory.swap.max=0 cpu.max=200000 100000
+# python 3.13.14 pandas 2.2.3 pyarrow 24.0.0
+reading 4 files from /home/jovyan/lake/scratch/baseline/days_21/clickstream
+reading 1 files from /home/jovyan/lake/scratch/baseline/days_21/orders
+loaded 2,244,551 events and 105,782 order lines in 6s
+wrote 74 promotions to /home/jovyan/work/evidence/baseline/days_21.csv in 8s
+# exit code: 0
+# wall time: 9.5 s
+# peak RSS of the script: 1820405760 bytes (1.70 GiB)
+# container memory.peak (includes page cache): 1756528640 bytes (1.64 GiB)
+# memory.events: low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0 

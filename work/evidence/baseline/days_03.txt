@@ -1,0 +1,15 @@
+ Container kk05a-pandas-run-4a307f70c6d6 Creating 
+ Container kk05a-pandas-run-4a307f70c6d6 Created 
+# Pandas baseline: data=/home/jovyan/lake/scratch/baseline/days_03
+# started 2026-12-15 08:47:47 UTC
+# limits: memory.max=2147483648 memory.swap.max=0 cpu.max=200000 100000
+# python 3.13.14 pandas 2.2.3 pyarrow 24.0.0
+reading 4 files from /home/jovyan/lake/scratch/baseline/days_03/clickstream
+reading 1 files from /home/jovyan/lake/scratch/baseline/days_03/orders
+loaded 283,166 events and 13,329 order lines in 1s
+wrote 74 promotions to /home/jovyan/work/evidence/baseline/days_03.csv in 1s
+# exit code: 0
+# wall time: 2.2 s
+# peak RSS of the script: 418992128 bytes (0.39 GiB)
+# container memory.peak (includes page cache): 374415360 bytes (0.35 GiB)
+# memory.events: low 0 high 0 max 0 oom 0 oom_kill 0 oom_group_kill 0 

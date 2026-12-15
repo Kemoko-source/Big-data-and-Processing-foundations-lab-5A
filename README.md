@@ -64,21 +64,43 @@ scratch folder in the lake volume that nothing else reads; every check then read
 copy. Before reading, every Parquet file's schema must match a known contract in
 `work/jobs/kloudkart/sources.py`, or the run stops and names the files.
 
+## Pandas baseline
+
+The analyst's script, unmodified, in the course's `pandas` service (2 CPUs, 2 GB, no swap).
+Results and method: `work/evidence/baseline/summary.md`.
+
+```bash
+# the full history (killed for running out of memory after about 40 s)
+./scripts/baseline.sh /home/jovyan/data/history history_full
+
+# subsets for the largest surviving scale: first N months (links to the raw files) or
+# first N days of October 2024 (filtered copies), in /home/jovyan/lake/scratch/baseline
+./scripts/dc.sh exec -T spark python /home/jovyan/work/baseline/make_subsets.py \
+    /home/jovyan/data/history /home/jovyan/lake/scratch/baseline 1 2 3 d24 d26 d28
+./scripts/baseline.sh /home/jovyan/lake/scratch/baseline/days_26 days_26
+```
+
+Each run writes `work/evidence/baseline/<label>.txt`: the script's output, exit code
+(137 = killed for running out of memory), wall time, the script's peak resident memory and
+the container's memory counters. A run that finishes also writes `<label>.csv`.
+
 ## Layout
 
 | Path | What it holds |
 |---|---|
 | `resources/` | The provided bundle, unmodified (compose file, Spark defaults, generator, Adwoa's script) |
-| `docker/` | The Spark 4.1.3 image and the compose override |
+| `docker/` | The Spark 4.1.3 image and the compose override (which also mounts the lake volume read-only in the `pandas` service, for the baseline subsets) |
 | `scripts/setup_env.sh` | Creates `.env` from `.env.example` |
 | `scripts/dc.sh` | Docker Compose wrapper |
 | `scripts/submit.sh` | `spark-submit` a script under `work/` inside the container, with `work/jobs` on `PYTHONPATH` |
+| `scripts/baseline.sh` | Runs the analyst's Pandas script under the laptop limits and records exit code, time and peak memory |
 | `data_findings.md` | Data diagnosis: findings, reconciliation, what looked wrong but is fine (draft) |
 | `work/` | Mounted in the container as `/home/jovyan/work` |
 | `work/jobs/kloudkart/session.py` | The one SparkSession builder every job uses |
 | `work/jobs/kloudkart/sources.py` | Schema contracts per export version, the file-to-contract check, explicit-schema readers |
 | `work/diagnosis/inventory_exports.py` | Read-only inventory of an export folder: file counts, folder layout, every distinct Parquet schema |
 | `work/diagnosis/diagnose.py` | Read-only data checks D01–D72 as Spark SQL |
+| `work/baseline/make_subsets.py` | Builds first-N-months and first-N-days subsets of the history for the Pandas baseline |
 | `work/evidence/generation/` | Generator logs with timings (`dev.log`, `history.log`) |
 | `work/evidence/diagnosis/inventory_*.txt` | Inventory of the dev copy and the full history |
 | `work/evidence/diagnosis/checks_history.txt` | Checks D01–D48 on the full history |
@@ -91,6 +113,8 @@ copy. Before reading, every Parquet file's schema must match a known contract in
 | `work/evidence/diagnosis/checks_dev.txt` | Checks D01–D48 on the dev copy |
 | `work/evidence/diagnosis/checks_dev_run1_uncached.txt` | First dev run, before staging: every check re-read ~9,200 small files (per-check times kept as evidence) |
 | `work/evidence/diagnosis/checks_history_run1_cache_spilled_stopped.txt` | First full run with a cache instead of staging: spilled to disk, stopped after D04 (evidence) |
+| `work/evidence/baseline/summary.md` | Pandas baseline results: where it is killed, the largest scale that survives |
+| `work/evidence/baseline/*.txt`, `*.csv` | One output file per baseline run; the report CSV of each run that finished |
 
 The generated exports live in the Docker volume `kk05a_kk-data` and the Iceberg
 warehouse in `kk05a_kk-lake`, not in this folder: bind mounts are slow for thousands

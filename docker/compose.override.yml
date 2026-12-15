@@ -12,3 +12,9 @@ services:
       context: ../docker/spark
   spark-history:
     image: kk05a-spark:4.1.3
+  # The Pandas baseline also sees the lake volume, read-only, so it can run on the
+  # month subsets in /home/jovyan/lake/scratch/baseline (links to the raw files,
+  # built by work/baseline/make_subsets.py). Image, CPU and memory limits unchanged.
+  pandas:
+    volumes:
+      - kk-lake:/home/jovyan/lake:ro

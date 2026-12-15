@@ -1,0 +1,12 @@
+ Container kk05a-pandas-run-0d7f7138799a Creating 
+ Container kk05a-pandas-run-0d7f7138799a Created 
+# Pandas baseline: data=/home/jovyan/lake/scratch/baseline/months_01
+# started 2026-12-15 08:46:29 UTC
+# limits: memory.max=2147483648 memory.swap.max=0 cpu.max=200000 100000
+# python 3.13.14 pandas 2.2.3 pyarrow 24.0.0
+reading 4 files from /home/jovyan/lake/scratch/baseline/months_01/clickstream
+# exit code: 137 (killed by signal 9)
+# wall time: 5.3 s
+# peak RSS of the script: 2208534528 bytes (2.06 GiB)
+# container memory.peak (includes page cache): 2147483648 bytes (2.00 GiB)
+# memory.events: low 0 high 0 max 78 oom 1 oom_kill 1 oom_group_kill 0 

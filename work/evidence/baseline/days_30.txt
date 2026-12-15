@@ -1,0 +1,12 @@
+ Container kk05a-pandas-run-074deddf9a3e Creating 
+ Container kk05a-pandas-run-074deddf9a3e Created 
+# Pandas baseline: data=/home/jovyan/lake/scratch/baseline/days_30
+# started 2026-12-15 08:50:36 UTC
+# limits: memory.max=2147483648 memory.swap.max=0 cpu.max=200000 100000
+# python 3.13.14 pandas 2.2.3 pyarrow 24.0.0
+reading 4 files from /home/jovyan/lake/scratch/baseline/days_30/clickstream
+# exit code: 137 (killed by signal 9)
+# wall time: 5.6 s
+# peak RSS of the script: 2212499456 bytes (2.06 GiB)
+# container memory.peak (includes page cache): 2147483648 bytes (2.00 GiB)
+# memory.events: low 0 high 0 max 55 oom 1 oom_kill 1 oom_group_kill 0 
