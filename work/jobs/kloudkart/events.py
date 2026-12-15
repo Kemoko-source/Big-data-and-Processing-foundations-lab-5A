@@ -25,7 +25,6 @@ import re
 import time
 from pathlib import Path
 
-from pyspark import StorageLevel
 from pyspark.sql import Column, DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 
@@ -120,23 +119,59 @@ def _check_event_types(spark: SparkSession, rows: DataFrame, type_map: DataFrame
                                  "Add them to the map (with the curated name) and re-run.")
 
 
-def _classify(rows: DataFrame, products: DataFrame, type_map: DataFrame) -> DataFrame:
-    """Add the curated columns and `reason` (NULL = curated, else why it is quarantined)."""
+def _id_key() -> Column:
+    return F.xxhash64("platform", "event_id")
+
+
+def _repeated_keys(rows: DataFrame) -> DataFrame:
+    """The id keys (see _classify) that occur more than once among <rows>."""
+    return (rows.groupBy(_id_key().alias("id_key")).count()
+                .filter(F.col("count") > 1).select("id_key"))
+
+
+def _arrived_late() -> Column:
+    """v2: arrived more than MAX_LAG_DAYS after the event day; v1: folder later than M+1."""
+    event_ts = F.col("event_ts")
+    late = F.when(F.col("platform") == "v2",
+                  F.datediff("arrival_date", F.to_date(event_ts)) > MAX_LAG_DAYS) \
+            .otherwise(F.col("arrival_date") > F.add_months(F.trunc(event_ts, "month"), 1))
+    return F.coalesce(late, F.lit(False))
+
+
+def _classify(rows: DataFrame, products: DataFrame, type_map: DataFrame,
+              repeated: DataFrame | None = None) -> DataFrame:
+    """Add the curated columns and `reason` (NULL = curated, else why it is quarantined).
+
+    <repeated> is _repeated_keys(rows), passed in when the caller has it cached already.
+    """
     content = [c for c in rows.columns if c not in ("arrival_date", "source_file")]
-    rows = rows.withColumn("content_hash", F.xxhash64(*content))
 
     # Repeated event ids are rare (D04: 429,495 of 108 M), so the ranking window runs only
     # over the rows whose id repeats; the others need no window at all.
-    repeated = (rows.groupBy("platform", "event_id").count()
-                .filter(F.col("count") > 1).select("platform", "event_id"))
-    single = rows.join(F.broadcast(repeated), ["platform", "event_id"], "left_anti") \
+    # The search runs on a 64-bit hash of (platform, event_id), not the text id: the
+    # aggregate over every row shuffles and holds 8 bytes per id instead of the string
+    # (full rebuild: 420 s and up to 6.9 GB spilled with text ids). Two different ids that
+    # share a hash only become candidates; the window below ranks candidates by the real
+    # (platform, event_id), so such a pair still gets copy_no 1 each and is kept.
+    rows = rows.withColumn("id_key", _id_key())
+    if repeated is None:
+        repeated = _repeated_keys(rows)
+    single = rows.join(F.broadcast(repeated), "id_key", "left_anti") \
                  .withColumn("copy_no", F.lit(1)).withColumn("differs", F.lit(False))
     by_arrival = Window.partitionBy("platform", "event_id").orderBy("arrival_date", "source_file")
-    multiple = (rows.join(F.broadcast(repeated), ["platform", "event_id"], "left_semi")
+    # The content hash (to tell an exact re-send from a changed copy) is only needed for
+    # these rows, so it is not computed for the other 107 M.
+    multiple = (rows.join(F.broadcast(repeated), "id_key", "left_semi")
+                .withColumn("content_hash", F.xxhash64(*content))
                 .withColumn("copy_no", F.row_number().over(by_arrival))
-                .withColumn("differs", F.col("content_hash") != F.first("content_hash").over(by_arrival)))
-    rows = single.unionByName(multiple)
+                .withColumn("differs", F.col("content_hash") != F.first("content_hash").over(by_arrival))
+                .drop("content_hash"))
+    rows = single.unionByName(multiple).drop("id_key")
+    return _reasons(rows, products, type_map)
 
+
+def _reasons(rows: DataFrame, products: DataFrame, type_map: DataFrame) -> DataFrame:
+    """Join the type map and products, then set `reason` and the flags from copy_no/differs."""
     rows = (rows.join(F.broadcast(type_map), ["platform", "event_type_raw"], "left")
                 .join(F.broadcast(products), "product_id", "left"))
     event_ts = F.col("event_ts")
@@ -150,13 +185,10 @@ def _classify(rows: DataFrame, products: DataFrame, type_map: DataFrame) -> Data
               .when(F.col("product_id").isNotNull() & F.col("category").isNull(), "unknown_product"))
     detail = (F.when(event_ts < F.lit(HISTORY_START), "before_start")
               .when(event_ts >= F.lit(HISTORY_END), "after_end"))
-    late = F.when(F.col("platform") == "v2",
-                  F.datediff("arrival_date", F.to_date(event_ts)) > MAX_LAG_DAYS) \
-            .otherwise(F.col("arrival_date") > F.add_months(F.trunc(event_ts, "month"), 1))
     return (rows.withColumn("reason", reason)
                 .withColumn("detail", F.when(F.col("reason") == "outside_history_window", detail))
                 .withColumn("before_launch", F.to_date(event_ts) < F.col("launched_on"))
-                .withColumn("arrived_late", F.coalesce(late, F.lit(False)))
+                .withColumn("arrived_late", _arrived_late())
                 .withColumn("period_ts", F.coalesce(event_ts, F.col("arrival_date").cast("timestamp"))))
 
 
@@ -191,13 +223,17 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
 
     _check_event_types(spark, rows, type_map)
 
-    # Classified once, kept on local disk (not memory: 6 GB cannot hold it) and reused for
-    # the counts and both writes, instead of reading and ranking the exports three times.
-    classified = _classify(rows, products, type_map).persist(StorageLevel.DISK_ONLY)
-    counts = {(r.reason, r.detail): r["count"] for r in
-              classified.groupBy("reason", "detail").count().collect()}
-    late_rows = classified.filter(F.col("arrived_late")).count()
-    in_scope = sum(counts.values())
+    # Not persisted: each write classifies the rows itself. Persisting every classified row
+    # to local disk cost more than classifying twice (tuning log, attempt 5). What both
+    # writes share is cached instead: the repeated id keys, a few hundred thousand longs.
+    # The rows in scope are counted straight from the exports, so the reconciliation
+    # below compares the two tables against an independent count.
+    repeated = _repeated_keys(rows).cache()
+    repeated.count()
+    classified = _classify(rows, products, type_map, repeated)
+    scope = rows.agg(F.count(F.lit(1)).alias("rows"),
+                     F.sum(_arrived_late().cast("long")).alias("late")).first()
+    in_scope, late_rows = scope["rows"], scope["late"] or 0
 
     curated = classified.filter(F.col("reason").isNull()).select(
         "event_id", "platform", "session_id", "customer_id", "product_id", "category",
@@ -213,7 +249,7 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
 
     curated.writeTo(tables.EVENTS).overwrite(overwrite_events)
     rejected.writeTo(tables.QUARANTINE).overwrite(overwrite_quarantine)
-    classified.unpersist()
+    repeated.unpersist()
 
     # Reconciliation: every row in scope is in exactly one of the two tables.
     events_scope = spark.table(tables.EVENTS)
@@ -222,7 +258,9 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
         events_scope = events_scope.filter(overwrite_events)
         quarantine_scope = quarantine_scope.filter(overwrite_quarantine)
     written_curated = events_scope.count()
-    written_quarantine = quarantine_scope.count()
+    counts = {(r.reason, r.detail): r["count"] for r in
+              quarantine_scope.groupBy("reason", "detail").count().collect()}
+    written_quarantine = sum(counts.values())
     if written_curated + written_quarantine != in_scope:
         raise PipelineCheckError(
             f"reconciliation failed: {in_scope:,} rows in scope, {written_curated:,} curated + "

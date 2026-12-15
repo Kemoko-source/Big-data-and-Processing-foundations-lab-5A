@@ -160,13 +160,39 @@ def classify_paths(files: list[Path], contracts: tuple[Contract, ...],
     return groups
 
 
+def collapse_to_folders(paths: list[str]) -> list[str]:
+    """collapse_to_folders <paths>: the same files, named by folder where every file Spark
+    would read in that folder is in <paths> (and it has no sub-folders), else by file.
+    Spark skips names starting with "_" or "."; any other file, Parquet or not, counts.
+
+    Spark lists each path it is given; past 32 paths it runs a listing job with one task
+    per path (spark.sql.sources.parallelPartitionDiscovery.threshold, default 32, Spark
+    4.1.3 docs /docs/4.1.3/sql-performance-tuning.html). 9,229 file paths cost 95 s in
+    the first full rebuild; their 459 folders hold exactly the same files.
+    """
+    wanted = set(paths)
+    by_folder: dict[Path, list[str]] = {}
+    for p in paths:
+        by_folder.setdefault(Path(p).parent, []).append(p)
+    result = []
+    for folder, files in sorted(by_folder.items()):
+        entries = [f for f in folder.iterdir() if not f.name.startswith(("_", "."))]
+        has_subfolders = any(f.is_dir() for f in entries)
+        if not has_subfolders and {str(f) for f in entries} <= wanted:
+            result.append(str(folder))
+        else:
+            result.extend(sorted(files))
+    return result
+
+
 def read_contract(spark: SparkSession, dataset_dir: Path, contract: Contract,
                   paths: list[str]) -> DataFrame:
     """Read one contract's files with its explicit schema, plus the source file path."""
     reader = spark.read.schema(contract.spark_schema())
     if contract.partitions:
         reader = reader.option("basePath", str(dataset_dir))
-    return reader.parquet(*paths).withColumn("source_file", F.col("_metadata.file_path"))
+    return reader.parquet(*collapse_to_folders(paths)) \
+        .withColumn("source_file", F.col("_metadata.file_path"))
 
 
 def read_csv_permissive(spark: SparkSession, path: Path, schema: T.StructType) -> DataFrame:

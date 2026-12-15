@@ -1,0 +1,98 @@
+# Tuning log: events stage
+
+Every attempt, in order, including the ones that did not help. One change at a time.
+Machine: Spark container 4 CPU / 6 GB / no swap, Spark 4.1.3 local[4], driver memory 4g,
+all other Spark settings at their defaults (resources/spark-defaults.conf). Timings are
+warm (data in the OS page cache) unless marked cold.
+
+## Starting point (code as of commit adea937)
+
+| Run | Scope | Seconds | Evidence |
+|---|---|---|---|
+| full rebuild | 107,923,388 rows | 1,779.1 (job), 1,790.9 (app) | `pipeline/run1_full_events.txt`, `pipeline/run1_full_events_stages.txt` |
+| month 2026-02, run 1 | 4,849,196 rows | 205.1 (stage) | `pipeline/run0_month_2026-02_stages.txt` |
+
+Where the full rebuild's time went (history server, `work/tools/stage_report.py`):
+
+| Step | Seconds | Evidence |
+|---|---|---|
+| Classify every row and persist to local disk (stage 17) | 666 | 503 tasks; median 0.9 s, max 128.6 s: the tasks holding the old platform's large files carry 4-5 M rows each |
+| Curated write: range sample, shuffle, global sort (stages 31-36) | about 490 | final sort in 27 tasks, 33 GB spilled in memory, 7.8 GB to disk |
+| Repeated-id aggregate (stages 9-14) | about 420 | reduce side coalesced by AQE to 5 and 10 tasks; 3.7-6.9 GB spilled per stage |
+| Listing 9,199 files (stage 1) | 95 | before any row is read |
+| Type check, counts, quarantine write | about 100 | |
+
+## Layer timings, month 2026-02 (noop writer, median of 3 in one session)
+
+`work/tuning/bench_events.py`; evidence `tuning/bench_layers_2026-02.txt`, `tuning/bench_joins_2026-02.txt`.
+
+| Layer | Median s |
+|---|---|
+| read both platforms side by side | 4.9 |
+| + month filter | 3.8 |
+| + content hash | 4.6 |
+| repeated-id aggregate alone | 4.6 |
+| type-map join alone | 5.4 |
+| products join alone | 4.4 |
+| reasons without duplicate handling | 7.1 |
+| full classify (current: anti-join + semi-join + window) | 22.0 |
+| full classify, candidate "one aggregate + one broadcast left join" | 22.0 |
+| full classify + persist DISK_ONLY + count | 40.2 |
+
+Reading: the duplicate handling costs about 15 s of the 22 (an extra read of every row
+plus the broadcast), whichever way it is written; persisting to disk adds another 18 s.
+
+## Attempts
+
+| # | Change | Before | After | Kept? | Evidence |
+|---|---|---|---|---|---|
+| 0 | (bench session used local[*] and no UTC zone: re-run with the pipeline's own session builder) | | | n/a | first `bench_layers_2026-02.txt` run, overwritten |
+| 1 | duplicate handling as one aggregate + one broadcast left join, instead of anti-join + semi-join + window | 22.0 s (noop) | 22.0 s (noop) | no: no gain | `bench_layers_2026-02.txt` |
+| 2 | pass Spark folders instead of file paths where a folder's files are all wanted (`sources.collapse_to_folders`); full: 9,229 paths become 459 | month 2026-02: 120.7 s (median of 205.1, 120.7, 112.0) | month 2026-02: 117.1 s (1 run). First attempt failed safely: `reference/` was collapsed though it also holds `promotions.csv`, Spark read the CSV as Parquet, nothing written; fixed to compare every file Spark would read | full run pending | `pipeline/run0_month_2026-02_r2.txt`, `_r3.txt`, `a2_folders_month_2026-02_failed_csv.txt`, `a2_folders_month_2026-02.txt` |
+| 3 | repeated-id search on `xxhash64(platform, event_id)` instead of the text id; candidates still ranked by the real id | month 2026-02: 117.1 s | month 2026-02: 116.6 s (1 run; one month is too small to spill, so no change expected) | yes (see full run below) | `a3_hashkey_month_2026-02.txt` |
+| 2+3 | full rebuild with both (each acts on its own stages, read separately below) | 1,772.0 s stage / 1,779.1 s run | **1,523.1 s stage / 1,528.0 s run** (−249 s, 1 run each). Same counts: 107,923,388 = 107,493,310 + 430,078 | yes | `a2a3_full.txt`, `a2a3_full_stages.txt` |
+| 4 | content hash computed only for rows whose id repeats (about 860 K), not all 108 M | classify 22.0 s (noop, month 2026-02) | classify 18.3 s (noop, median of 3) | yes | `bench_a4_hash_repeated_only_2026-02.txt` |
+| 5 | no persist of the classified rows: each write classifies itself; the repeated id keys are cached instead; rows in scope and late arrivals counted straight from the exports; counts by reason read from the written quarantine table | month 2026-02: 116.6 s (after #2, #3) | month 2026-02 with #4: **105.9 s** (median of 109.3, 105.9, 101.8). Run r2 excluded: 534.0 s, with no Spark job between 12:07:40 and 12:14:44 (the Docker VM or laptop was paused) | yes | `a4a5_month_2026-02_r1.txt` … `_r4.txt` |
+| 4+5 | full rebuild with both | 1,523.1 s stage / 1,528.0 s run (after 2+3) | **1,162.6 s stage / 1,167.6 s run** (−360 s; 1 run, idle spark-sql session present). Same counts: 107,923,388 = 107,493,310 + 430,078 | yes | `a4a5_full.txt`, `a4a5_full_stages.txt` |
+| 6 | events table: `WRITE DISTRIBUTED BY PARTITION LOCALLY ORDERED BY event_ts` (write.distribution-mode range → hash; sort within each write task instead of across the table). Layout change, decided by Kemoko; needs the layout ADR | month 2026-02: 105.9 s (range) | month 2026-02: 117.4 s (1 run): the whole month is one partition, so the write runs in **1 task** (39.2 s) instead of 5 | full run pending | `a6_hash_month_2026-02_r1.txt`, `_stages.txt`, `work/tuning/show_events_props.py` |
+
+Stage-level reading of 2+3 (before → after, from the two stage reports):
+
+| Step | Before | After |
+|---|---|---|
+| file listing | 95 s (9,199 tasks) | under 15 s (not among the stages over 15 s) |
+| repeated-id aggregate | about 420 s; reduce in 5 + 10 tasks, 3.7-6.9 GB spilled in memory per stage | 111 s (62.7 + 48.3); reduce in 20 tasks, 9.6 GB in memory / 1.8 GB to disk |
+| classify + persist | 666 s, max task 128.6 s | 610 s, max task 109.2 s |
+| curated write, final sort | 285 s, 27 tasks, 33 GB / 7.8 GB spilled | 299 s, 27 tasks, 32 GB / 7.5 GB spilled (unchanged, as expected) |
+
+The two together (2+3) saved less than the two stage gains add up to (about 95 + 300 s): other
+stages ran somewhat slower in this run (e.g. one 503-task scan 129 → 162 s). With one run
+each, that is within run-to-run variation we have not measured yet for the full rebuild.
+
+Where the 4+5 full rebuild's time went (`a4a5_full_stages.txt`):
+
+| Step | Seconds | Note |
+|---|---|---|
+| event-type check | 38 | |
+| repeated id keys, cached | 89 (67 + 22) | spills 2.9 GB in memory / 0.6 GB to disk |
+| rows in scope + late arrivals | 22 | |
+| curated write | about 835 (37 + 143 + 108 + 213 + 335) | range distribution classifies the rows more than once (bound sampling, then the shuffle), then sorts in 27 tasks with 34.6 GB / 8.1 GB spilled |
+| quarantine write | about 134 (32 + 102) | |
+
+Note on run 1 of month 2026-02 (205.1 s): the next two runs of the same code took 120.7 and
+112.0 s. The likely cause is that February's files were not yet in the OS page cache
+(a cold read); not confirmed.
+
+Note on the environment: an idle `spark-sql` session (started 10:55 UTC, about 620 MB
+resident, 1-2% CPU) shared the Spark container during the runs from 10:55 on, including
+the 2+3 full rebuild and the #4/#5 runs. Final timings for the runtime report must be taken
+with nothing else running in the container. The session (pid 97578, left running after its
+window was closed) was stopped at about 14:07 UTC, just before the attempt-6 full rebuild.
+
+Note for the write-size attempt (planned): `write.spark.advisory-partition-size-bytes` does not exist in Iceberg 1.11.0
+(the configuration page's write properties list only `write.spark.fanout.enabled`). Write
+task size is set by the Spark session option `spark.sql.iceberg.advisory-partition-size`
+(iceberg.apache.org/docs/1.11.0/spark-configuration/, "Spark SQL Options"); with
+distribution mode not `none`, AQE sizes the write tasks
+(iceberg.apache.org/docs/1.11.0/spark-writes/, "Controlling File Sizes"). Changing it is a
+Spark setting, so it needs an ADR.
