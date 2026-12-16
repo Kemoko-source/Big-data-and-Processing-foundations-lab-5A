@@ -1,0 +1,7 @@
+# progress file 0/9,229: 0 rows read, 0 kept, RSS 0.13 GiB, 0 s
+# progress file 500/9,229: 165,951 rows read, 27,813 kept, RSS 0.13 GiB, 0 s
+# progress file 9,000/9,229: 27,303,807 rows read, 8,734,899 kept, RSS 0.49 GiB, 19 s
+# progress file 9,200/9,229: 56,380,697 rows read, 15,805,887 kept, RSS 0.69 GiB, 25 s
+# progress file 9,225/9,229: 85,197,661 rows read, 23,456,436 kept, RSS 0.96 GiB, 33 s
+# read done: 90,778,085 rows read, 25,125,276 kept, RSS 1.00 GiB, 34 s
+

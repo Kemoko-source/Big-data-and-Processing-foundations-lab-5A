@@ -174,8 +174,7 @@ Result: every check PASSED except March's quarantine contents (2 rows each way).
 `duplicate_correction` in the old rows, Finance's own text in the new ones. This is the
 bug fixed above, so it shows the fix working.
 Also in that log: the July month run reports 2,572 s for order_lines and 48,304 s for
-corrections. Most likely the laptop slept overnight (not confirmed; the run started 16:58 UTC on 15 Dec and
-finished the next morning). Those timings are not used.
+corrections. The laptop was in standby: the Windows System log shows Modern Standby entered at 17:01:12 (about 2.5 min into the run, during order_lines), sleep at 17:43:37 and the return from low power at 07:07:49 on 16 Dec; the run finished at 07:09:15. Those timings are not used.
 
 Second attempt: full rebuild (`m1_full.txt`), then `month_vs_full.sh 2026-03 2025-07`.
 Result: overall PASS, 16 of 16 checks (`work/evidence/tests/month_vs_full_2026-03_2025-07.txt`):

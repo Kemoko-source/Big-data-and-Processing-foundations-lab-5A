@@ -1,0 +1,6 @@
+# run 20261216T083730Z-d8114d: month 2026-03, data /home/jovyan/data/history, stages ['events', 'order_lines', 'corrections', 'promotions'], Spark 4.1.3, local[4], app local-1797410251944
+# stage events: 4,951,418 rows in scope = 4,951,418 curated + 0 quarantined, 75.0 s
+# stage order_lines: 233,853 rows in scope = 233,853 curated + 0 quarantined, 28.8 s
+# stage corrections: 1,886 rows in scope = 1,884 curated + 2 quarantined, 15.7 s
+# stage promotions: 74 rows in scope = 74 curated + 0 quarantined, 9.9 s
+# run 20261216T083730Z-d8114d succeeded in 136.4 s

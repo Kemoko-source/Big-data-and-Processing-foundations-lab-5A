@@ -1,0 +1,10 @@
+# progress file 0/9,229: 0 rows read, 0 kept, RSS 0.13 GiB, 0 s
+# progress file 500/9,229: 165,951 rows read, 9,271 kept, RSS 0.13 GiB, 1 s
+# progress file 9,000/9,229: 27,303,807 rows read, 2,911,633 kept, RSS 0.32 GiB, 18 s
+# progress file 9,200/9,229: 56,380,697 rows read, 5,268,629 kept, RSS 0.40 GiB, 25 s
+# progress file 9,225/9,229: 85,197,661 rows read, 7,818,812 kept, RSS 0.53 GiB, 32 s
+# read done: 90,778,085 rows read, 8,375,092 kept, RSS 0.56 GiB, 33 s
+# single-machine windows: copies=1, python 3.13.14, pandas 2.2.3; cgroup memory.max=2147483648 cpu.max=200000 100000
+# files 9,229; row groups read 2,309 of 9,249 (skipped by footer min/max); rows read 90,778,085; rows inside a window 8,375,092; after repeated ids removed 8,370,639
+# windows measured 351; read 33.2 s; total 44.4 s; peak RSS 1.06 GiB
+# PASS vs Spark promotion_windows (x1): 0 of 351 windows differ

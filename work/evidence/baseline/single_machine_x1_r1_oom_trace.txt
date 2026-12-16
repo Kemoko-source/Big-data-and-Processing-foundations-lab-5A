@@ -1,0 +1,20 @@
+# progress file 0/9,229: 0 rows read, 0 kept, RSS 0.13 GiB, 0 s
+# progress file 500/9,229: 165,951 rows read, 30,362 kept, RSS 0.13 GiB, 1 s
+# progress file 1,000/9,229: 174,040 rows read, 31,140 kept, RSS 0.13 GiB, 1 s
+# progress file 1,500/9,229: 416,596 rows read, 82,448 kept, RSS 0.14 GiB, 2 s
+# progress file 2,000/9,229: 655,063 rows read, 132,802 kept, RSS 0.14 GiB, 3 s
+# progress file 2,500/9,229: 973,262 rows read, 299,873 kept, RSS 0.15 GiB, 4 s
+# progress file 3,000/9,229: 1,092,727 rows read, 339,571 kept, RSS 0.15 GiB, 4 s
+# progress file 3,500/9,229: 1,197,196 rows read, 371,821 kept, RSS 0.15 GiB, 5 s
+# progress file 4,000/9,229: 1,360,931 rows read, 473,053 kept, RSS 0.15 GiB, 5 s
+# progress file 4,500/9,229: 1,445,868 rows read, 502,451 kept, RSS 0.16 GiB, 6 s
+# progress file 5,000/9,229: 1,510,907 rows read, 530,560 kept, RSS 0.16 GiB, 6 s
+# progress file 5,500/9,229: 1,694,754 rows read, 586,389 kept, RSS 0.16 GiB, 7 s
+# progress file 6,000/9,229: 1,818,436 rows read, 613,253 kept, RSS 0.16 GiB, 8 s
+# progress file 6,500/9,229: 2,131,218 rows read, 750,879 kept, RSS 0.17 GiB, 9 s
+# progress file 7,000/9,229: 2,205,486 rows read, 768,030 kept, RSS 0.17 GiB, 9 s
+# progress file 7,500/9,229: 2,599,248 rows read, 967,309 kept, RSS 0.18 GiB, 10 s
+# progress file 8,000/9,229: 2,947,185 rows read, 1,094,969 kept, RSS 0.18 GiB, 11 s
+# progress file 8,500/9,229: 3,000,723 rows read, 1,111,989 kept, RSS 0.18 GiB, 12 s
+# progress file 9,000/9,229: 27,303,807 rows read, 4,415,407 kept, RSS 0.45 GiB, 22 s
+

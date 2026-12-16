@@ -1,0 +1,4 @@
+# tag before-mid-lab-change -> snapshot 4983836972247474293
+# before: snapshot 4983836972247474293, 24 data files, 5,089,479 rows, partition ['months(order_ts_corrected)'], correction_reason column absent
+# after: snapshot 4983836972247474293, 24 data files, 5,089,479 rows, partition ['days(order_ts_corrected)'], correction_reason column present
+# PASS metadata only: data files added 0, removed 0; snapshot unchanged; rows 5,089,479 -> 5,089,479

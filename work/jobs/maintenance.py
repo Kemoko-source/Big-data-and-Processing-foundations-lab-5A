@@ -61,6 +61,32 @@ def show(label: str, table: str, s: dict) -> None:
           f"snapshot {s['all_files']} files {s['all_mib']:,} MiB")
 
 
+def compaction_scope(spark: SparkSession, table: str) -> str | None:
+    """None = compact the whole table. For a table whose partitioning changed (tables.
+    _PARTITION_CHANGES), only the dates already written in the new layout: rewrite_data_files
+    otherwise rewrites every old-layout file into the new layout, i.e. rewrites the whole
+    history (seen on 16 Dec: order_lines' 23 month files became 897 day files; rolled back,
+    work/evidence/mid_lab/). "skip" when no file is in the new layout yet."""
+    if table not in tables._PARTITION_CHANGES:
+        return None
+    new = tables._PARTITION_CHANGES[table][1]            # e.g. 'days(order_ts_corrected)'
+    column = new[new.index("(") + 1:-1]
+    field = f"{column}_{new[:new.index('(')].rstrip('s')}"   # days(x) -> partition field x_day
+    # Files of the new layout are those whose new partition field is set (NULL in old files).
+    # A month run rewrites a whole month, so a month holding a new-layout file holds only
+    # new-layout files: the scope is exactly those months (a date range from the first one
+    # would take in old-layout months in between, e.g. April to August after March and
+    # September were rerun).
+    months = [r.m for r in spark.sql(
+        f"SELECT DISTINCT trunc(partition.{field}, 'MM') AS m FROM {table}.files "
+        f"WHERE partition.{field} IS NOT NULL ORDER BY m").collect()]
+    if not months:
+        return "skip"
+    def next_month(d):
+        return d.replace(year=d.year + d.month // 12, month=d.month % 12 + 1)
+    return " OR ".join(f"({column} >= '{m:%Y-%m-%d} 00:00:00' AND {column} < "
+                       f"'{next_month(m):%Y-%m-%d} 00:00:00')" for m in months)
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--report-only", action="store_true")
@@ -98,10 +124,16 @@ def main() -> int:
     expire_before = now - dt.timedelta(hours=args.expire_older_than_hours)
     orphans_before = now - dt.timedelta(hours=args.orphans_older_than_hours)
     for t in TABLES:
-        c = spark.sql(f"CALL {CATALOG}.system.rewrite_data_files(table => '{t}', "
-                      f"options => map('min-input-files', '{args.min_input_files}'))").first()
-        print(f"# compact {t}: {c.rewritten_data_files_count} files rewritten into "
-              f"{c.added_data_files_count} ({c.rewritten_bytes_count / 2**20:,.1f} MiB)")
+        where = compaction_scope(spark, t)
+        if where == "skip":
+            print(f"# compact {t}: skipped (partitioning changed, no file in the new layout yet)")
+        else:
+            c = spark.sql(f"CALL {CATALOG}.system.rewrite_data_files(table => '{t}', "
+                          f"options => map('min-input-files', '{args.min_input_files}')"
+                          f"{f', where => {chr(34)}{where}{chr(34)}' if where else ''})").first()
+            print(f"# compact {t}{f' where {where}' if where else ''}: "
+                  f"{c.rewritten_data_files_count} files rewritten into "
+                  f"{c.added_data_files_count} ({c.rewritten_bytes_count / 2**20:,.1f} MiB)")
         e = spark.sql(f"CALL {CATALOG}.system.expire_snapshots(table => '{t}', "
                       f"older_than => TIMESTAMP '{expire_before:%Y-%m-%d %H:%M:%S}', "
                       f"retain_last => {args.retain_last})").first()

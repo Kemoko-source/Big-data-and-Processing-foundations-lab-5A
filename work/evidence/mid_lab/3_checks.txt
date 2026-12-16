@@ -1,0 +1,5 @@
+# PASS 1. last 90 days (3 Jul to 30 Sep 2026) by day and category, across both layouts: 360 day x category rows, 719,474 lines, net 874,948,223.83 GHS; differences vs tag before-mid-lab-change: 0 and 0
+#    files: spec 0, month field NULL=False, day field NULL=True: 23 files, partition values 657 .. 679
+#    files: spec 1, month field NULL=True, day field NULL=False: 30 files, partition values 2026-09-01 .. 2026-09-30
+# PASS 2. old files: NULL day field; new files: NULL month field
+# PASS 3. rows 5,089,479 now vs 5,089,479 at tag; 1,884 corrected lines, 0 with a correction_reason (the others were corrected before the change and fill on their month's next run), 0 reasons on uncorrected lines

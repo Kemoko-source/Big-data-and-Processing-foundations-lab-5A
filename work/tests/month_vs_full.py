@@ -106,8 +106,17 @@ def main() -> int:
         old, new = files(spark, table, before[table]), files(spark, table, None)
         changed = new.join(old, "file_path", "left_anti").withColumn("change", F.lit("added")) \
             .unionByName(old.join(new, "file_path", "left_anti").withColumn("change", F.lit("removed")))
-        month_field = [f for f in changed.schema["partition"].dataType.names if f.endswith("_month")][0]
-        outside = F.col(f"partition.{month_field}") != month_index(month)
+        # A file's month: its month partition value, or (order_lines after the mid-lab
+        # partition change) the month of its day partition value; files of the old layout
+        # have a NULL day field and files of the new one a NULL month field.
+        names = changed.schema["partition"].dataType.names
+        month_field = [f for f in names if f.endswith("_month")][0]
+        day_field = next((f for f in names if f.endswith("_day")), None)
+        file_month = F.col(f"partition.{month_field}")
+        if day_field is not None:
+            day = F.col(f"partition.{day_field}")
+            file_month = F.coalesce(file_month, (F.year(day) - 1970) * 12 + F.month(day) - 1)
+        outside = file_month != month_index(month)
         if table == tables.QUARANTINE:
             outside = outside | ~F.col("partition.source_table").isin(*QUARANTINE_SOURCES)
         n_changed = changed.count()

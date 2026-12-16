@@ -49,3 +49,37 @@ Every killed run died while still reading the clickstream files (its last line o
 - **A cold run.** All runs above read files that recent runs had already read, so the page
   cache was warm. A cold run needs the cache emptied (restarting Docker Desktop), to be
   recorded in `runtime_report.md`.
+
+## The same question, written to fit the laptop (16 Dec 2026)
+
+`work/baseline/single_machine_windows.py`, in the same `pandas` service (2 CPUs, 2 GiB, no
+swap; pandas 2.2.3 and pyarrow only, as the image has them). It computes the event side of
+the promotion table (views, cart adds and purchases in all 351 used windows) from the raw
+exports with the pipeline's rules (both platforms' type names, a repeated event id counted
+once, the same window rules), and checks every window against Spark's
+`lake.curated.promotion_windows` (exported with `work/baseline/export_spark_windows.py` to
+`spark_windows.csv`). Order lines are not re-implemented (5 % of the rows; clock fix,
+superseded exports and Finance corrections).
+
+How it fits: row groups whose footer min/max event time touches no window are skipped (2,309
+of 9,249 read); 4 columns are read, in batches of 250,000 rows; each row is kept only if it is
+inside a window for its own category or ALL (8.4 M of 90.8 M rows read); ids are 64-bit hashes;
+repeated ids are removed in 8 slices by hash.
+
+| Run | Volume | Result | Total (s) | Peak RSS (GiB) | vs Spark |
+|---|---|---|---|---|---|
+| x1_r1 | 1x | killed (exit 137): whole row groups' ids turned into Python strings | 74 to the kill | over 2 | n/a |
+| x1_r1_oom_trace, x1_r2 | 1x | killed after file 9,000, in the old platform's month-long files | | | n/a |
+| x1_r3 | 1x | first version that fits (one sort over all kept rows) | 44.4 | 1.06 | PASS 351 of 351 |
+| x1_r4, r5, r6 | 1x | final code | 43.8, 39.9, 37.4 (median 39.9) | 0.87 | PASS 351 of 351 |
+| x3_r1 | 3x | killed (exit 137) in the single sort over 25 M kept rows (the earlier attempt of this file, an integer overflow in the 3x id offset, was overwritten) | | | n/a |
+| x3_r2 | 3x | final code | 65.7 | 1.89 | PASS 351 of 351 (x3) |
+
+What "3x" means here: every file is read once and each kept row is added 3 times with a
+distinct id. Memory is a real 3x test; reading and decoding are not tripled (read time 32.5 s,
+as at 1x). A true 3x read would add about 2 x 33 s: roughly 130 s, an estimate, not measured.
+At 3x the peak is 1.89 of 2.00 GiB: it fits with about 5 % headroom.
+
+Not comparable with the Spark full rebuild (1,089.4 s): that builds the whole curated
+history (every event and order line, deduplicated, clock-fixed, corrected, queryable); this
+answers one question from 9 % of the rows.

@@ -1,0 +1,5 @@
+/home/jovyan/work/baseline/single_machine_windows.py:105: FutureWarning: The behavior of DatetimeProperties.to_pydatetime is deprecated, in a future version this will return a Series containing python datetime objects instead of an ndarray. To retain the old behavior, call `np.array` on the result
+  promos["start"] = pd.to_datetime(promos["starts_at_local"]).dt.tz_localize("UTC").dt.to_pydatetime()
+/home/jovyan/work/baseline/single_machine_windows.py:106: FutureWarning: The behavior of DatetimeProperties.to_pydatetime is deprecated, in a future version this will return a Series containing python datetime objects instead of an ndarray. To retain the old behavior, call `np.array` on the result
+  promos["end"] = pd.to_datetime(promos["ends_at_local"]).dt.tz_localize("UTC").dt.to_pydatetime()
+

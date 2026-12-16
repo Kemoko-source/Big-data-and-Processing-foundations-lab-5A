@@ -1,0 +1,1 @@
+# rolled back lake.curated.order_lines: current snapshot 2412669810889422381 -> 979797450256433849 (latest before the call: 2412669810889422381); rows now 5,089,479

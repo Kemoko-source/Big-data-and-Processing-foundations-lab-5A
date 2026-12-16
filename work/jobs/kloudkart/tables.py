@@ -93,6 +93,7 @@ _DDL = {
             discount_ghs        DECIMAL(12,2) COMMENT 'use this one: as exported, or as corrected by Finance',
             discount_exported_ghs DECIMAL(12,2) COMMENT 'as exported',
             corrected_on        DATE          COMMENT 'raised_on of the Finance correction applied; NULL = none',
+            correction_reason   STRING        COMMENT 'Finance reason for the correction applied; NULL = none',
             promo_code          STRING,
             order_ts            TIMESTAMP     COMMENT 'as exported (UTC)',
             order_ts_corrected  TIMESTAMP     COMMENT 'app clock fix applied; use this one',
@@ -225,7 +226,18 @@ _ADDED_COLUMNS = [
     (ORDER_LINES, "discount_exported_ghs", "DECIMAL(12,2)", "AFTER discount_ghs", "as exported"),
     (ORDER_LINES, "corrected_on", "DATE", "AFTER discount_exported_ghs",
      "raised_on of the Finance correction applied; NULL = none"),
+    # Mid-lab change request (16 Dec): Finance wants every corrected row to say why. Added as
+    # metadata only, not backfilled: lines corrected before the change read NULL until the
+    # corrections stage next runs for their month (Kemoko's decision).
+    (ORDER_LINES, "correction_reason", "STRING", "AFTER corrected_on",
+     "Finance reason for the correction applied; NULL = none"),
 ]
+
+# Mid-lab change request (16 Dec): analysts query the last 90 days by day and category.
+# Partition evolution, metadata only: files already written keep months(); new writes are
+# per day. Old and new layouts coexist and Iceberg plans each separately
+# (iceberg.apache.org/docs/1.11.0/spark-ddl/, "ALTER TABLE ... REPLACE PARTITION FIELD").
+_PARTITION_CHANGES = {ORDER_LINES: ("months(order_ts_corrected)", "days(order_ts_corrected)")}
 
 # Write order per curated table: rows of one month go to the same write tasks (hash on
 # the month partition) and are sorted by this column within each task.
@@ -244,6 +256,22 @@ def _ensure_write_order(spark: SparkSession, table: str, column: str) -> None:
         spark.sql(f"ALTER TABLE {table} WRITE DISTRIBUTED BY PARTITION LOCALLY ORDERED BY {column}")
 
 
+def _partition_fields(spark: SparkSession, table: str) -> list[str]:
+    """The current spec's partition transforms, as DESCRIBE TABLE lists them (Part 0, ...)."""
+    return [r.data_type for r in spark.sql(f"DESCRIBE TABLE {table}").collect()
+            if r.col_name.startswith("Part ")]
+
+
+def _ensure_partitions(spark: SparkSession, table: str, old: str, new: str) -> None:
+    """Replace one partition field with another once; a no-op when already done."""
+    fields = _partition_fields(spark, table)
+    if new in fields:
+        return
+    if old not in fields:
+        raise RuntimeError(f"{table}: expected partition field {old}, found {fields}")
+    spark.sql(f"ALTER TABLE {table} REPLACE PARTITION FIELD {old} WITH {new}")
+
+
 def ensure_tables(spark: SparkSession) -> list[str]:
     """ensure_tables <spark>: create any missing namespace and table; returns the tables created."""
     created = []
@@ -260,6 +288,8 @@ def ensure_tables(spark: SparkSession) -> list[str]:
                 if table == name and column not in have:
                     spark.sql(f"ALTER TABLE {name} ADD COLUMN {column} {dtype} "
                               f"COMMENT '{comment}' {position}")
+        if name in _PARTITION_CHANGES:
+            _ensure_partitions(spark, name, *_PARTITION_CHANGES[name])
         if name in _WRITE_ORDER:
             _ensure_write_order(spark, name, _WRITE_ORDER[name])
         if exists:

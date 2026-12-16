@@ -1,0 +1,59 @@
+# maintenance 2026-12-16T08:36:08Z: {'report_only': False, 'min_input_files': 5, 'expire_older_than_hours': 24.0, 'retain_last': 5, 'orphans_older_than_hours': 72.0, 'delete_orphans': False}
+# before lake.curated.events: 6 snapshots; live 30 files 1,516.6 MiB (4 under 32 MiB); referenced by any snapshot 65 files 3,307.3 MiB
+# before lake.curated.order_lines: 14 snapshots; live 53 files 88.2 MiB (53 under 32 MiB); referenced by any snapshot 983 files 302.2 MiB
+# before lake.curated.quarantine: 19 snapshots; live 6 files 23.1 MiB (6 under 32 MiB); referenced by any snapshot 16 files 46.2 MiB
+# before lake.curated.promotion_windows: 9 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 33 files 0.3 MiB
+# before lake.curated.promotion_performance: 7 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 7 files 0.1 MiB
+# before lake.ops.run_log: 53 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 199 files 0.9 MiB
+# before lake.config.event_type_map: 1 snapshots; live 4 files 0.0 MiB (4 under 32 MiB); referenced by any snapshot 4 files 0.0 MiB
+# before lake.config.bulk_buyers: 1 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 1 files 0.0 MiB
+# before lake.config.data_gaps: 1 snapshots; live 2 files 0.0 MiB (2 under 32 MiB); referenced by any snapshot 2 files 0.0 MiB
+# tag    lake.curated.events full-rebuild-2026-12-16 -> 1853104944742672369
+# tag    lake.curated.order_lines full-rebuild-2026-12-16 -> 417364274936514419
+# tag    lake.curated.quarantine full-rebuild-2026-12-16 -> 555359791488727858
+# tag    lake.curated.promotion_windows full-rebuild-2026-12-16 -> 7165392890012799159
+# tag    lake.curated.promotion_performance full-rebuild-2026-12-16 -> 9063794896129773493
+# tag    lake.curated.order_lines before-corrections-2026-12-16 -> 2050054926342175008
+# compact lake.curated.events: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.curated.events: 0 data files, 0 manifests, 0 manifest lists deleted
+# orphans lake.curated.events: 0 files older than 2026-12-13 08:36Z found (dry run, nothing deleted)
+# compact lake.curated.order_lines where order_ts_corrected >= '2026-09-01 00:00:00': 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.curated.order_lines: 0 data files, 0 manifests, 0 manifest lists deleted
+# orphans lake.curated.order_lines: 0 files older than 2026-12-13 08:36Z found (dry run, nothing deleted)
+# compact lake.curated.quarantine: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.curated.quarantine: 0 data files, 0 manifests, 0 manifest lists deleted
+# orphans lake.curated.quarantine: 0 files older than 2026-12-13 08:36Z found (dry run, nothing deleted)
+# compact lake.curated.promotion_windows: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.curated.promotion_windows: 0 data files, 0 manifests, 0 manifest lists deleted
+# orphans lake.curated.promotion_windows: 0 files older than 2026-12-13 08:36Z found (dry run, nothing deleted)
+# compact lake.curated.promotion_performance: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.curated.promotion_performance: 0 data files, 0 manifests, 0 manifest lists deleted
+# orphans lake.curated.promotion_performance: 0 files older than 2026-12-13 08:36Z found (dry run, nothing deleted)
+# compact lake.ops.run_log: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.ops.run_log: 0 data files, 0 manifests, 0 manifest lists deleted
+# orphans lake.ops.run_log: 0 files older than 2026-12-13 08:36Z found (dry run, nothing deleted)
+# compact lake.config.event_type_map: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.config.event_type_map: 0 data files, 0 manifests, 0 manifest lists deleted
+# orphans lake.config.event_type_map: 0 files older than 2026-12-13 08:36Z found (dry run, nothing deleted)
+# compact lake.config.bulk_buyers: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.config.bulk_buyers: 0 data files, 0 manifests, 0 manifest lists deleted
+# orphans lake.config.bulk_buyers: 0 files older than 2026-12-13 08:36Z found (dry run, nothing deleted)
+# compact lake.config.data_gaps: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.config.data_gaps: 0 data files, 0 manifests, 0 manifest lists deleted
+# orphans lake.config.data_gaps: 0 files older than 2026-12-13 08:36Z found (dry run, nothing deleted)
+# after  lake.curated.events: 6 snapshots; live 30 files 1,516.6 MiB (4 under 32 MiB); referenced by any snapshot 65 files 3,307.3 MiB
+# after  lake.curated.order_lines: 14 snapshots; live 53 files 88.2 MiB (53 under 32 MiB); referenced by any snapshot 983 files 302.2 MiB
+# after  lake.curated.quarantine: 19 snapshots; live 6 files 23.1 MiB (6 under 32 MiB); referenced by any snapshot 16 files 46.2 MiB
+# after  lake.curated.promotion_windows: 9 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 33 files 0.3 MiB
+# after  lake.curated.promotion_performance: 7 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 7 files 0.1 MiB
+# after  lake.ops.run_log: 53 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 199 files 0.9 MiB
+# after  lake.config.event_type_map: 1 snapshots; live 4 files 0.0 MiB (4 under 32 MiB); referenced by any snapshot 4 files 0.0 MiB
+# after  lake.config.bulk_buyers: 1 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 1 files 0.0 MiB
+# after  lake.config.data_gaps: 1 snapshots; live 2 files 0.0 MiB (2 under 32 MiB); referenced by any snapshot 2 files 0.0 MiB
+# check  lake.curated.events tag full-rebuild-2026-12-16 readable: 107,493,310 rows
+# check  lake.curated.order_lines tag full-rebuild-2026-12-16 readable: 5,089,479 rows
+# check  lake.curated.quarantine tag full-rebuild-2026-12-16 readable: 650,896 rows
+# check  lake.curated.promotion_windows tag full-rebuild-2026-12-16 readable: 370 rows
+# check  lake.curated.promotion_performance tag full-rebuild-2026-12-16 readable: 74 rows
+# check  lake.curated.order_lines tag before-corrections-2026-12-16 readable: 5,089,479 rows
+# maintenance done in 69.4 s

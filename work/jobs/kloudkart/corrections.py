@@ -4,7 +4,8 @@ Rules (data_findings.md, "Finance correction rows that cannot be applied as writ
   - the CSV is read with an explicit schema, PERMISSIVE; a line that does not parse goes
     to quarantine as unparseable_row (0 today, D31, D32)
   - a correction SETS the line's discount (never adds to it): discount_ghs becomes
-    correct_discount_ghs, corrected_on its raised_on; discount_exported_ghs keeps the
+    correct_discount_ghs, corrected_on its raised_on, correction_reason Finance's reason
+    text (mid-lab change request); discount_exported_ghs keeps the
     exported value. Before/after: the order_lines snapshot before the MERGE (time travel)
   - the same line listed more than once with the same value: applied once, the extra
     rows to quarantine as duplicate_correction (2 today, D34, D44)
@@ -95,7 +96,8 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
     #  - the MERGE writes order_lines, which drops every cached plan that reads it, so the
     #    quarantine write would otherwise scan order_lines a second time (seen in the
     #    stage report, work/evidence/tuning/m0_month_2026-03_r3_stages.txt).
-    to_apply = rows.filter(F.col("reject_reason").isNull()).select(*KEY, "correct_discount_ghs", "raised_on")
+    to_apply = rows.filter(F.col("reject_reason").isNull()).select(
+        *KEY, "correct_discount_ghs", "raised_on", "reason")
     apply = spark.createDataFrame(to_apply.collect(), to_apply.schema)
     applied = apply.count()
     rejected_plan = rows.filter(F.col("reject_reason").isNotNull()).select(
@@ -123,7 +125,8 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
         ON t.order_id = s.order_id AND t.line_no = s.line_no{month_condition}
         WHEN MATCHED THEN UPDATE SET
             t.discount_ghs = s.correct_discount_ghs,
-            t.corrected_on = s.raised_on""")
+            t.corrected_on = s.raised_on,
+            t.correction_reason = s.reason""")
     after = _snapshot_id(spark, tables.ORDER_LINES)
     rejected.writeTo(tables.QUARANTINE).overwrite(overwrite_quarantine)
 
