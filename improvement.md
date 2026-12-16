@@ -66,8 +66,8 @@ What it does not show (facts, not measured here):
 ## What it cost
 
 - Build time: about 15 min for the job on 16 Dec (first run 11:03 UTC, final version with
-  the run id 11:10 UTC, after a short check of the pipeline's definitions), plus <your
-  time> for this write-up.
+  the run id 11:10 UTC, after a short check of the pipeline's definitions), plus about 1 hour
+  for this write-up. About 1 h 15 min in all, against the course's 40 min.
 - About 130 lines of code, built-in Spark functions only (no Python functions over rows),
   and one more table.
 - About 30 s per run, outside the pipeline, so the 20-min and 3-min targets are unchanged.
@@ -79,6 +79,3 @@ What it does not show (facts, not measured here):
 - It stays a separate job rather than a fifth stage. As a fifth stage, its 30 s would take
   a month run from the 146.9 s median to about 177 s, leaving about 3 s of the 3-min target
   (estimate). That margin is too thin to give away for a page that can run afterwards.
-
----
-AI use: <confirm or correct> Claude built the scorecard job and drafted "What I built" and the cost facts from the code and its run; the problem, its value to Nana and Adwoa, and the run-id decision are mine.

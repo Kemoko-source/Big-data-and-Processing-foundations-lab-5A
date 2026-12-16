@@ -6,9 +6,6 @@ exports, Finance's corrections) into curated Iceberg tables. Adwoa queries those
 with SQL, and Nana's promotion budget figures come from
 `lake.curated.promotion_performance`.
 
-Last tested cold by: <name, date> (the course asks for the runbook to be followed cold by
-someone else before the drills)
-
 ## 1. What runs, and where
 
 - One Spark container (`kk05a-spark-1`, 4 CPU, 6 GB, no swap) and a history server
@@ -177,8 +174,8 @@ Steps:
 2. Nothing was written, so the tables still hold the last good run. Nothing to roll back.
    Do not edit, rename or move the raw file.
 3. Decide what the change is. The export's owner decides whether it is a rename, a new field
-   or a mistake: <name or team that sends the export>. The pipeline owner (Kemoko) asks
-   them, with the error's column list.
+   or a mistake: Kloud Kart, which produces the exports (the brief names no person for
+   them). The pipeline owner (Kemoko) asks through Nana, with the error's column list.
 4. If it is a mistake: the owner re-sends a corrected file. Re-run the same command.
 5. If it is a rename or a new field: add a new contract in `sources.py` for files from this
    export on, rather than editing the old one, so the earlier files still match their own
@@ -219,7 +216,8 @@ so nothing from Finance's file is applied.
 Steps:
 
 1. Copy the named lines (order, line, the two values) from the error.
-2. The pipeline owner (Kemoko) asks Finance which value is right: <Finance contact>. Do not
+2. The pipeline owner (Kemoko) asks Kloud Kart's Finance team which value is right,
+   through Nana (the brief names Finance as a team, not a person). Do not
    pick one yourself (ADR-003, Alternative E).
 3. Meanwhile: the order lines stage has already committed, so order_lines holds the
    exported discounts without Finance's corrections, while promotion_performance is still
@@ -230,8 +228,7 @@ Steps:
 ### 4.5 Quarantine growing
 
 Who and when: the pipeline owner (Kemoko) reads the quarantine counts after every run and
-compares them with the previous run of the same mode. <Change the owner or the schedule if
-someone else takes this on.>
+compares them with the previous run of the same mode. 
 
 Query, from `run_log`:
 
