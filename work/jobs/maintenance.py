@@ -41,6 +41,7 @@ TABLES = [tables.EVENTS, tables.ORDER_LINES, tables.QUARANTINE, tables.PROMOTION
           tables.BULK_BUYERS, tables.DATA_GAPS]
 TAGS_FILE = Path("/home/jovyan/work/evidence/snapshot_tags.json")
 CATALOG = "lake"
+WAREHOUSE = Path("/home/jovyan/lake/warehouse")
 
 
 def state(spark: SparkSession, table: str) -> dict:
@@ -61,31 +62,30 @@ def show(label: str, table: str, s: dict) -> None:
           f"snapshot {s['all_files']} files {s['all_mib']:,} MiB")
 
 
+def default_spec(table: str) -> int:
+    """The table's current partition spec id, from its current metadata file (hadoop
+    catalog: metadata/version-hint.text names the version)."""
+    folder = WAREHOUSE.joinpath(*table.split(".")[1:], "metadata")
+    version = (folder / "version-hint.text").read_text().strip()
+    return json.loads((folder / f"v{version}.metadata.json").read_text())["default-spec-id"]
+
+
 def compaction_scope(spark: SparkSession, table: str) -> str | None:
-    """None = compact the whole table. For a table whose partitioning changed (tables.
-    _PARTITION_CHANGES), only the dates already written in the new layout: rewrite_data_files
-    otherwise rewrites every old-layout file into the new layout, i.e. rewrites the whole
-    history (seen on 16 Dec: order_lines' 23 month files became 897 day files; rolled back,
-    work/evidence/mid_lab/). "skip" when no file is in the new layout yet."""
-    if table not in tables._PARTITION_CHANGES:
+    """None = compact the whole table, "skip" = do not compact, else a `where` filter.
+
+    rewrite_data_files rewrites every file written under an older partition spec into the
+    current one: after a partition change that rewrites the whole history (seen on 16 Dec:
+    order_lines' 23 month files became 897 day files; rolled back, work/evidence/mid_lab/).
+    So when some files are in another spec, compaction covers only the months whose files
+    are all in the current spec, unless the table is in tables.COMPACT_OLD_LAYOUTS.
+    """
+    current = default_spec(table)
+    files = spark.sql(f"SELECT spec_id FROM {table}.files")
+    if files.filter(F.col("spec_id") != current).limit(1).count() == 0:
         return None
-    new = tables._PARTITION_CHANGES[table][1]            # e.g. 'days(order_ts_corrected)'
-    column = new[new.index("(") + 1:-1]
-    field = f"{column}_{new[:new.index('(')].rstrip('s')}"   # days(x) -> partition field x_day
-    # Files of the new layout are those whose new partition field is set (NULL in old files).
-    # A month run rewrites a whole month, so a month holding a new-layout file holds only
-    # new-layout files: the scope is exactly those months (a date range from the first one
-    # would take in old-layout months in between, e.g. April to August after March and
-    # September were rerun).
-    months = [r.m for r in spark.sql(
-        f"SELECT DISTINCT trunc(partition.{field}, 'MM') AS m FROM {table}.files "
-        f"WHERE partition.{field} IS NOT NULL ORDER BY m").collect()]
-    if not months:
-        return "skip"
-    def next_month(d):
-        return d.replace(year=d.year + d.month // 12, month=d.month % 12 + 1)
-    return " OR ".join(f"({column} >= '{m:%Y-%m-%d} 00:00:00' AND {column} < "
-                       f"'{next_month(m):%Y-%m-%d} 00:00:00')" for m in months)
+    if table in tables.COMPACT_OLD_LAYOUTS:
+        return None
+    return "skip"   # no generic month mapping for other layouts: leave them alone, say so
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -126,7 +126,8 @@ def main() -> int:
     for t in TABLES:
         where = compaction_scope(spark, t)
         if where == "skip":
-            print(f"# compact {t}: skipped (partitioning changed, no file in the new layout yet)")
+            print(f"# compact {t}: skipped (files in more than one partition layout; "
+                  f"add it to tables.COMPACT_OLD_LAYOUTS to rewrite them into the current one)")
         else:
             c = spark.sql(f"CALL {CATALOG}.system.rewrite_data_files(table => '{t}', "
                           f"options => map('min-input-files', '{args.min_input_files}')"

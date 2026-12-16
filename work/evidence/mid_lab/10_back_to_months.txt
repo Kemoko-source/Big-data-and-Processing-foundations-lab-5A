@@ -1,0 +1,6 @@
+# ran: ALTER TABLE lake.curated.order_lines REPLACE PARTITION FIELD days(order_ts_corrected) WITH months(order_ts_corrected)
+# spec 0: [('order_ts_corrected_month', 'month', 1000)]
+# spec 1: [('order_ts_corrected_day', 'day', 1001)]
+# default-spec-id 0
+# files in spec 0: 22
+# files in spec 1: 61

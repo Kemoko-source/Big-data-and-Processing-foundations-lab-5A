@@ -40,3 +40,20 @@ month). Code: `kloudkart/tables.py` (`_ADDED_COLUMNS`, `_PARTITION_CHANGES`), ap
   36.6 s before), so no measured difference yet.
 - On Iceberg 1.11.0, compaction after partition evolution rewrites old-spec files into the
   current spec unless limited with `where`; the maintenance job limits it.
+
+## Back to months (16 Dec, after the layout experiment)
+
+Kemoko's decision, on `work/evidence/layout/order_lines_month_vs_day.txt`: by day, the 90-day
+query read the same bytes (14.2 vs 13.9 MB) and was no faster (1.05 vs 0.95 s); the two-year
+query was 61 % slower (5.04 vs 3.13 s) with 728 files instead of 24.
+
+| File | What |
+|---|---|
+| `10_back_to_months.txt` | `REPLACE PARTITION FIELD days(...) WITH months(...)`. Iceberg reused the original spec (id 0, field id 1000) as the default, so the 22 history files were already in the current layout and are never rewritten; only March and September (61 day files, spec 1) were not |
+| `11_maintenance_back_to_months.txt` | Compaction (order_lines allowed to rewrite older layouts: `tables.COMPACT_OLD_LAYOUTS`) rewrote the 61 day files, but into 201 files: it groups by each file's old partition (a day), so each day wrote its own file into the month. The run then stopped on promotion_windows (the new spec check selected a `partition` column, which unpartitioned tables lack; fixed). Checks: 1 and 3 PASS; 2 FAIL as expected (no day files left) |
+| `12_checks_back_to_months.txt` | the checks above |
+| `13_maintenance_second_pass.txt` | Second pass, all files now in one layout: 201 files into 2. order_lines is 24 files, one per month, 88.0 MiB, as before the change |
+
+`correction_reason` stays (1,884 corrected lines carry it). Learned: after partition
+evolution, compaction rewrites old-layout files into the current one, grouped by their old
+partitions, so a move back to a coarser layout needs a second pass.

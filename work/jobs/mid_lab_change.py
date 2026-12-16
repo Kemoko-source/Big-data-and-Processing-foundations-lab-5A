@@ -3,8 +3,10 @@
     ./scripts/submit.sh jobs/mid_lab_change.py
 
   1. ADD COLUMN correction_reason (Finance: every corrected row says why); not backfilled.
-  2. REPLACE PARTITION FIELD months(order_ts_corrected) WITH days(order_ts_corrected)
-     (analysts query the last 90 days by day and category).
+  2. the partition layout in tables._PARTITION_TARGET. On 16 Dec this was
+     REPLACE PARTITION FIELD months(...) WITH days(...) (analysts query the last 90 days by
+     day and category); after the layout experiment (work/evidence/layout/) it is back to
+     months(order_ts_corrected), so running this now leaves the layout as it is.
 Both are applied by kloudkart.tables.ensure_tables (the same code every pipeline run
 calls, so a fresh clone ends with the same table). Both are metadata only: this script
 records the table before and after and fails if any data file was added or removed or a

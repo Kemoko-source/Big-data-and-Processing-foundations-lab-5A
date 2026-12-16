@@ -233,11 +233,17 @@ _ADDED_COLUMNS = [
      "Finance reason for the correction applied; NULL = none"),
 ]
 
-# Mid-lab change request (16 Dec): analysts query the last 90 days by day and category.
-# Partition evolution, metadata only: files already written keep months(); new writes are
-# per day. Old and new layouts coexist and Iceberg plans each separately
-# (iceberg.apache.org/docs/1.11.0/spark-ddl/, "ALTER TABLE ... REPLACE PARTITION FIELD").
-_PARTITION_CHANGES = {ORDER_LINES: ("months(order_ts_corrected)", "days(order_ts_corrected)")}
+# Partition layout each table must have; ensure_tables replaces a different single field
+# with it (metadata only; files already written keep their layout). History for
+# order_lines (work/evidence/mid_lab/): the mid-lab change request moved it from months to
+# days on 16 Dec; the layout experiment (work/evidence/layout/) then measured no gain for
+# the 90-day query and a 61 % slower two-year query, and Kemoko moved it back to months the
+# same day. Iceberg reused the original spec (id 0), so the history files never changed layout.
+_PARTITION_TARGET = {ORDER_LINES: "months(order_ts_corrected)"}
+# Tables whose files written under an earlier layout compaction may rewrite into the current
+# one (order_lines: March and September 2026, written by day on 16 Dec). For any other table,
+# compaction is limited to months already in the current layout (jobs/maintenance.py).
+COMPACT_OLD_LAYOUTS = {ORDER_LINES}
 
 # Write order per curated table: rows of one month go to the same write tasks (hash on
 # the month partition) and are sorted by this column within each task.
@@ -262,14 +268,14 @@ def _partition_fields(spark: SparkSession, table: str) -> list[str]:
             if r.col_name.startswith("Part ")]
 
 
-def _ensure_partitions(spark: SparkSession, table: str, old: str, new: str) -> None:
-    """Replace one partition field with another once; a no-op when already done."""
+def _ensure_partitions(spark: SparkSession, table: str, target: str) -> None:
+    """Make <target> the table's only partition field; a no-op when it already is."""
     fields = _partition_fields(spark, table)
-    if new in fields:
+    if fields == [target]:
         return
-    if old not in fields:
-        raise RuntimeError(f"{table}: expected partition field {old}, found {fields}")
-    spark.sql(f"ALTER TABLE {table} REPLACE PARTITION FIELD {old} WITH {new}")
+    if len(fields) != 1:
+        raise RuntimeError(f"{table}: expected one partition field, found {fields}")
+    spark.sql(f"ALTER TABLE {table} REPLACE PARTITION FIELD {fields[0]} WITH {target}")
 
 
 def ensure_tables(spark: SparkSession) -> list[str]:
@@ -288,8 +294,8 @@ def ensure_tables(spark: SparkSession) -> list[str]:
                 if table == name and column not in have:
                     spark.sql(f"ALTER TABLE {name} ADD COLUMN {column} {dtype} "
                               f"COMMENT '{comment}' {position}")
-        if name in _PARTITION_CHANGES:
-            _ensure_partitions(spark, name, *_PARTITION_CHANGES[name])
+        if name in _PARTITION_TARGET:
+            _ensure_partitions(spark, name, _PARTITION_TARGET[name])
         if name in _WRITE_ORDER:
             _ensure_write_order(spark, name, _WRITE_ORDER[name])
         if exists:
