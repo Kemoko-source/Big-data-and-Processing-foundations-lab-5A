@@ -144,18 +144,21 @@ Clean-up of what the failed run left:
 
 ```bash
 ./scripts/submit.sh jobs/maintenance.py --report-only     # snapshots, files, sizes
-./scripts/submit.sh jobs/maintenance.py                    # orphan dry run lists them
-./scripts/submit.sh jobs/maintenance.py --delete-orphans   # deletes them
+./scripts/submit.sh jobs/maintenance.py --orphans-older-than-hours 24                    # also tags, compacts, expires (> 24 h, keeps 5 and tagged); lists orphans
+./scripts/submit.sh jobs/maintenance.py --orphans-older-than-hours 24 --delete-orphans   # the same, then deletes the orphans
 ```
 
-Fact: Iceberg's orphan clean-up refuses files younger than 24 hours (the job checks this up
-front), so orphans from a run stopped today can only be deleted from tomorrow.
+Fact: the job only looks at orphans older than 72 hours unless told otherwise
+(`--orphans-older-than-hours`, default 72), and Iceberg refuses anything under 24 hours (the
+job checks this up front). So orphans from a run stopped today can be deleted from tomorrow
+with `--orphans-older-than-hours 24`, or after 3 days with the default.
 
 In the meantime, leave the orphans where they are. This is safe because no snapshot refers
 to them, so no reader or re-run ever reads them. They only take disk space, and the lake
 volume has 919 GB free (ADR-005). Never delete files under the warehouse by hand: telling an
-orphan from a live file needs the table's metadata, which is what the dry run uses. The next
-day, run the dry run, check its list, then delete.
+orphan from a live file needs the table's metadata, which is what the job uses. The next
+day, once the incident is closed, run the first command, check its list of orphans, then
+delete.
 
 ### 4.2 A changed column in a new export (drill 2)
 
@@ -228,7 +231,7 @@ Steps:
 ### 4.5 Quarantine growing
 
 Who and when: the pipeline owner (Kemoko) reads the quarantine counts after every run and
-compares them with the previous run of the same mode. 
+compares them with the previous run of the same mode.
 
 Query, from `run_log`:
 
@@ -281,8 +284,8 @@ Steps and checks:
    and checks that the month equals the last full rebuild and that no other month's files
    changed. It compares with the snapshots saved at that full rebuild
    (`work/evidence/tests/snapshots_full.json`), so it is only valid while no new export
-   files for the month have arrived since, and until maintenance expires those snapshots
-   (after 24 hours, unless tagged). Without `KEEP_FULL=1` it refuses unless the latest run
+   files for the month have arrived since, and while those snapshots exist (maintenance can
+   expire them once they are over 24 hours old, unless tagged or among the last 5). Without `KEEP_FULL=1` it refuses unless the latest run
    in `run_log` is a full rebuild. Otherwise, run a full rebuild first.
 5. If it fails, do not run another month on top of it. Treat it as section 4.3.
 

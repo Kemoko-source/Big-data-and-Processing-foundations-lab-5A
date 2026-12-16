@@ -170,7 +170,7 @@ Raw side (from the exports) and curated side (counted in the curated tables on 1
   date are about 70% `pending`; lines 7 or more days old are never `pending`.
 - **How I detected it:** D09 (pending lines become delivered, cancelled or returned in
   the November re-export), then D52 (share pending by days from order to export).
-- **Scale:** 585,104 lines `pending` in the regular exports, all within 6 days of their
+- **Scale:** 585,104 lines `pending` in the regular exports (the sum of D52's rows), all within 6 days of their
   export (D52). In the November re-export, 31,012 lines changed status: 28,123 to
   delivered, 1,751 to cancelled, 1,138 to returned (D09). In promotion windows (D61): 12
   promotions end 2–6 days before their export and have 68.7–71.7% of their lines
@@ -193,7 +193,7 @@ Raw side (from the exports) and curated side (counted in the curated tables on 1
 - **What it is:** Five "customer complaint refund" rows name orders that exist in no
   export; two rows are exact repeats of another row.
 - **How I detected it:** D33, D34, D44.
-- **Scale:** 5 rows (GHS 1,136.00 in total) and 2 repeated rows (D44). The 5 were all raised
+- **Scale:** 5 rows (GHS 1,136.00 in total, the sum of the 5 rows D44 lists) and 2 repeated rows (D44). The 5 were all raised
   on 18 Sep 2026; no event carries their order ids, and their numbers (91.9–97.8 million)
   are far outside the range of every exported order (1,000,000–3,894,209) (D67), so they
   cannot be dated.

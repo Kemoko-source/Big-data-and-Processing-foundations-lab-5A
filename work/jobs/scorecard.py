@@ -26,10 +26,12 @@ from pathlib import Path
 from pyspark.sql import functions as F
 
 from kloudkart import tables
-from kloudkart.promotions import _match
+from kloudkart.promotions import COMPARISON_WEEKS, PENDING_LIMIT_PCT, WEAK_WINDOWS, _match
 from kloudkart.session import build_spark
 
 SCORECARD = "lake.curated.promotion_scorecard"
+# The confidence label says "over half" (plain words for Nana); it must follow the threshold.
+assert PENDING_LIMIT_PCT == 50.0, "PENDING_LIMIT_PCT changed: update the 'over half' wording"
 REPORT = Path("/home/jovyan/work/evidence/scorecard/promotion_scorecard.md")
 
 
@@ -54,7 +56,7 @@ def build(spark):
                 .otherwise("earned less than a normal week, after discounts"))
     confidence = (F.when(no_baseline, "none")
                    .when(F.col("provisional"), "may change: over half its revenue was still pending when exported")
-                   .when(F.col("baseline_status") == "weak", "weak: only 2 normal weeks to compare with")
+                   .when(F.col("baseline_status") == "weak", f"weak: only {WEAK_WINDOWS} normal weeks to compare with")
                    .otherwise("firm"))
     return (perf.join(in_window, "promo_code", "left")
                 .select("promo_code", "promo_name",
@@ -98,7 +100,7 @@ def write_report(rows) -> None:
         "",
         "One row per promotion. Net revenue is after discounts and Finance's corrections, with "
         "cancelled orders and the one bulk buyer left out. A normal week is the median of the "
-        "same hours in up to 4 earlier weeks. Revenue, not profit: product costs are not in "
+        f"same hours in up to {COMPARISON_WEEKS} earlier weeks. Revenue, not profit: product costs are not in "
         "the data. Amounts in GHS.",
         "",
         f"- Promotions: {len(rows)}; earned more than a normal week: "

@@ -37,6 +37,8 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 UTC = dt.timezone.utc
+# Copied from jobs/kloudkart (events.py, promotions.py), not imported: the laptop image has no
+# pyspark and every kloudkart module imports it. A drift shows up in the check against Spark.
 HISTORY_START = dt.datetime(2024, 10, 1, tzinfo=UTC)
 COMPARISON_WEEKS = 4
 DATA_GAPS = [dt.date(2025, 7, 12), dt.date(2025, 7, 13)]   # = lake.config.data_gaps
@@ -51,7 +53,8 @@ def us(t: dt.datetime) -> int:
 
 
 def windows(promos: pd.DataFrame) -> list[dict]:
-    """Same rules as promotions._windows: own window + 4 weeks back, with drop reasons."""
+    """Same rules as promotions._windows (copied, see the constants): own window + 4 weeks
+    back, with drop reasons."""
     spans = [(r.start, r.end) for r in promos.itertuples()]
     out = []
     for p in promos.itertuples():

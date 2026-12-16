@@ -97,6 +97,12 @@ the container's memory counters. A run that finishes also writes `<label>.csv`.
 | Improvement: promotion scorecard | `improvement.md`; `work/jobs/scorecard.py` writes `lake.curated.promotion_scorecard` and `work/evidence/scorecard/promotion_scorecard.md` |
 | Memo to Nana | `client_memo.md` (to come) |
 
+Reading order: the memo for the answer; `data_findings.md` for what is wrong in the exports;
+the ADRs (ADR-001 Spark or not, ADR-002 table layout, ADR-003 duplicates and corrections,
+ADR-004 uneven work, ADR-005 Spark settings); `runtime_report.md` for the measurements behind
+them; then the improvement, the runbook and the post-mortems. All are Markdown; no tool is
+needed to read them.
+
 ## Pipeline
 
 One driver, four stages in order: events → order lines → Finance corrections → promotion
@@ -134,7 +140,7 @@ with a non-zero exit code. Re-running the same command is the recovery.
 ```bash
 ./scripts/submit.sh jobs/maintenance.py --report-only   # snapshots, files, sizes per table
 ./scripts/submit.sh jobs/maintenance.py                 # tag, compact, expire (> 24 h, keep 5), orphan dry run
-./scripts/submit.sh jobs/maintenance.py --delete-orphans
+./scripts/submit.sh jobs/maintenance.py --delete-orphans  # the same, then deletes orphans older than 72 h (--orphans-older-than-hours, at least 24)
 ./scripts/submit.sh jobs/rollback.py lake.curated.order_lines             # list snapshots
 ./scripts/submit.sh jobs/rollback.py lake.curated.order_lines <snapshot>  # roll back (metadata only)
 ./scripts/submit.sh jobs/mid_lab_change.py              # correction_reason column, partition target (idempotent)
@@ -151,6 +157,7 @@ them. Orphan clean-up refuses windows under 24 h.
 ./scripts/final_timings.sh                              # 1 cold + 3 warm full rebuilds, 3 warm month runs
 python work/tools/stage_report.py <app-id>              # stages, tasks, shuffle, spill, skew from the history server
 ./scripts/submit.sh tuning/layout_experiment.py         # order_lines by month vs by day, Adwoa's queries
+./scripts/submit.sh tuning/compression_experiment.py > work/evidence/layout/compression.txt   # zstd, snappy, gzip, none
 ./scripts/dc.sh --profile baseline run --rm -T --entrypoint python pandas \
     /home/jovyan/work/baseline/single_machine_windows.py --data /home/jovyan/data/history \
     --spark-windows /home/jovyan/work/evidence/baseline/spark_windows.csv [--copies 3]
@@ -200,7 +207,7 @@ The history server: `./scripts/dc.sh --profile history up -d spark-history`, the
 | `work/evidence/tests/` | Month-vs-full test logs and the snapshot ids they compared |
 | `work/evidence/maintenance/README.md` | What maintenance did, before and after |
 | `work/evidence/mid_lab/README.md` | The mid-lab change: applied, checked, reverted to months |
-| `work/evidence/layout/` | Month vs day layout measurement |
+| `work/evidence/layout/` | Month vs day layout and compression codec measurements |
 | `work/evidence/final/` | Final cold and warm timings |
 | `work/evidence/drills/` | Stop rehearsals before the drills |
 | `work/evidence/scorecard/` | The scorecard page and its run log |

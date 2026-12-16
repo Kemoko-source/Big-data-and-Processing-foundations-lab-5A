@@ -68,7 +68,7 @@ What it does not show (facts, not measured here):
 - Build time: about 15 min for the job on 16 Dec (first run 11:03 UTC, final version with
   the run id 11:10 UTC, after a short check of the pipeline's definitions), plus about 1 hour
   for this write-up. About 1 h 15 min in all, against the course's 40 min.
-- About 130 lines of code, built-in Spark functions only (no Python functions over rows),
+- About 140 lines of code, built-in Spark functions only (no Python functions over rows),
   and one more table.
 - About 30 s per run, outside the pipeline, so the 20-min and 3-min targets are unchanged.
   It must be re-run after each pipeline run. Until then it shows the previous run's

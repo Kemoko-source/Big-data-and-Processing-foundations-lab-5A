@@ -40,10 +40,11 @@ from kloudkart import tables
 from kloudkart.events import HISTORY_START, PipelineCheckError, month_bounds
 from kloudkart.sources import PROMOTIONS_SCHEMA, read_csv_permissive
 
-COMPARISON_WEEKS = 4
-MIN_WINDOWS = 2          # fewer = "no baseline"
+COMPARISON_WEEKS = 4     # same hours 1-4 weeks before: a month of normal trading (data_findings.md)
+MIN_WINDOWS = 2          # fewer = "no baseline": one week is an anecdote, not a median
 WEAK_WINDOWS = 2         # this many = baseline_status "weak", with a warning in the note
-PENDING_LIMIT_PCT = 50.0
+PENDING_LIMIT_PCT = 50.0  # provisional above this: about 2.5 % expected overstatement at D65's
+                          # cancellation rate; catches exactly the 12 late-month promotions (D70, D72)
 UTC = dt.timezone.utc
 
 _WINDOW_SCHEMA = T.StructType([
@@ -257,12 +258,13 @@ def _performance(windows: DataFrame, promos: DataFrame, run_id: str) -> DataFram
     note = F.concat_ws(" ",
         F.when(n < MIN_WINDOWS, F.concat(
             F.lit("No baseline: "), n.cast("string"),
-            F.lit(" of the 4 comparison weeks could be used (the others fall before 1 Oct 2024, "
-                  "overlap another promotion or a data gap), so no ratio is given."))),
+            F.lit(f" of the {COMPARISON_WEEKS} comparison weeks could be used (the others fall "
+                  "before 1 Oct 2024, overlap another promotion or a data gap), so no ratio is "
+                  "given."))),
         F.when(n == WEAK_WINDOWS, F.lit(
-            "Weak baseline: only 2 comparison weeks were usable, so the baseline is their average "
-            "and one unusual week moves it a lot. Treat this ratio as less certain than one built "
-            "on 3 or 4 weeks.")),
+            f"Weak baseline: only {WEAK_WINDOWS} comparison weeks were usable, so the baseline is "
+            "their average and one unusual week moves it a lot. Treat this ratio as less certain "
+            f"than one built on {WEAK_WINDOWS + 1} or {COMPARISON_WEEKS} weeks.")),
         F.when(provisional, F.lit(
             "Provisional: more than half of the revenue in this window or its comparison weeks "
             "was still pending when exported; some of it may later be cancelled.")))

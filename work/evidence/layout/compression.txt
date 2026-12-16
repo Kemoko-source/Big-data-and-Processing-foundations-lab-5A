@@ -1,0 +1,34 @@
+# == zstd
+# lake.scratch.cx_events_zstd codec zstd (footer: ZSTD): 1 files, 65.8 MiB, 4,951,418 rows; write median 25.5 s (56.7, 25.5, 23.1)
+# lake.scratch.cx_order_lines_zstd codec zstd (footer: ZSTD): 24 files, 88.1 MiB, 5,089,479 rows; write median 18.3 s (21.4, 18.3, 16.8)
+#   events month by day and type on lake.scratch.cx_events_zstd: first 5.45 s, warm median 3.57 s (3.59, 3.57, 3.36); 155 result rows; scan: {'total data file size (bytes)': '68966594', 'number of result data files': '1'}
+#   Q1 last 90 days by day and category on lake.scratch.cx_order_lines_zstd: first 1.22 s, warm median 0.80 s (0.83, 0.66, 0.80); 360 result rows; scan: {'total data file size (bytes)': '13912816', 'number of result data files': '3'}
+#   Q2 one day, one category on lake.scratch.cx_order_lines_zstd: first 0.29 s, warm median 0.19 s (0.22, 0.19, 0.19); 1 result rows; scan: {'total data file size (bytes)': '4612872', 'number of result data files': '1'}
+#   Q3 two years by month and category on lake.scratch.cx_order_lines_zstd: first 3.21 s, warm median 2.29 s (2.29, 2.12, 2.40); 96 result rows; scan: {'total data file size (bytes)': '92370226', 'number of result data files': '24'}
+# == snappy
+# lake.scratch.cx_events_snappy codec snappy (footer: SNAPPY): 2 files, 94.6 MiB, 4,951,418 rows; write median 21.5 s (21.7, 21.5, 20.6)
+# lake.scratch.cx_order_lines_snappy codec snappy (footer: SNAPPY): 24 files, 120.8 MiB, 5,089,479 rows; write median 16.5 s (16.4, 16.5, 17.3)
+#   events month by day and type on lake.scratch.cx_events_snappy: first 3.47 s, warm median 6.75 s (4.55, 6.75, 7.11); 155 result rows; scan: {'total data file size (bytes)': '99157949', 'number of result data files': '2'}
+#   Q1 last 90 days by day and category on lake.scratch.cx_order_lines_snappy: first 1.18 s, warm median 0.88 s (1.26, 0.79, 0.88); 360 result rows; scan: {'total data file size (bytes)': '19137006', 'number of result data files': '3'}
+#   Q2 one day, one category on lake.scratch.cx_order_lines_snappy: first 0.28 s, warm median 0.32 s (0.32, 0.32, 0.33); 1 result rows; scan: {'total data file size (bytes)': '6344390', 'number of result data files': '1'}
+#   Q3 two years by month and category on lake.scratch.cx_order_lines_snappy: first 3.03 s, warm median 1.97 s (1.87, 2.22, 1.97); 96 result rows; scan: {'total data file size (bytes)': '126660401', 'number of result data files': '24'}
+# == gzip
+# lake.scratch.cx_events_gzip codec gzip (footer: GZIP): 1 files, 65.3 MiB, 4,951,418 rows; write median 35.3 s (32.9, 38.3, 35.3)
+# lake.scratch.cx_order_lines_gzip codec gzip (footer: GZIP): 24 files, 85.7 MiB, 5,089,479 rows; write median 20.3 s (24.3, 20.3, 19.8)
+#   events month by day and type on lake.scratch.cx_events_gzip: first 3.60 s, warm median 3.71 s (3.91, 3.68, 3.71); 155 result rows; scan: {'total data file size (bytes)': '68476528', 'number of result data files': '1'}
+#   Q1 last 90 days by day and category on lake.scratch.cx_order_lines_gzip: first 0.65 s, warm median 0.67 s (0.73, 0.67, 0.61); 360 result rows; scan: {'total data file size (bytes)': '13619785', 'number of result data files': '3'}
+#   Q2 one day, one category on lake.scratch.cx_order_lines_gzip: first 0.17 s, warm median 0.19 s (0.19, 0.22, 0.19); 1 result rows; scan: {'total data file size (bytes)': '4525460', 'number of result data files': '1'}
+#   Q3 two years by month and category on lake.scratch.cx_order_lines_gzip: first 2.57 s, warm median 2.22 s (2.12, 2.22, 2.32); 96 result rows; scan: {'total data file size (bytes)': '89876807', 'number of result data files': '24'}
+# == uncompressed
+# lake.scratch.cx_events_uncompressed codec uncompressed (footer: UNCOMPRESSED): 2 files, 181.5 MiB, 4,951,418 rows; write median 22.2 s (22.2, 21.0, 24.7)
+# lake.scratch.cx_order_lines_uncompressed codec uncompressed (footer: UNCOMPRESSED): 24 files, 168.4 MiB, 5,089,479 rows; write median 18.9 s (23.4, 18.9, 16.9)
+#   events month by day and type on lake.scratch.cx_events_uncompressed: first 3.52 s, warm median 3.21 s (3.17, 3.21, 3.81); 155 result rows; scan: {'total data file size (bytes)': '190315472', 'number of result data files': '2'}
+#   Q1 last 90 days by day and category on lake.scratch.cx_order_lines_uncompressed: first 0.77 s, warm median 0.47 s (1.01, 0.47, 0.43); 360 result rows; scan: {'total data file size (bytes)': '26823532', 'number of result data files': '3'}
+#   Q2 one day, one category on lake.scratch.cx_order_lines_uncompressed: first 0.19 s, warm median 0.26 s (0.23, 0.26, 0.35); 1 result rows; scan: {'total data file size (bytes)': '8887609', 'number of result data files': '1'}
+#   Q3 two years by month and category on lake.scratch.cx_order_lines_uncompressed: first 3.81 s, warm median 2.86 s (2.86, 2.87, 2.57); 96 result rows; scan: {'total data file size (bytes)': '176615803', 'number of result data files': '24'}
+# row counts per codec (events month, order_lines): [(4951418, 5089479)] (same for every codec)
+# events month: same answer for every codec
+# Q1 last 90 days by day and category: same answer for every codec
+# Q2 one day, one category: same answer for every codec
+# Q3 two years by month and category: same answer for every codec
+# experiment copies dropped

@@ -121,8 +121,28 @@ the hash write (one write task, attempt 6).
 | events, hash distribution (kept) | 30 | median 53 MiB, smallest 19.2 MiB | full rebuild 870.9 s | `tuning/a6_hash_full_files.txt` |
 | order_lines by month (kept) | 24 | median 3.7 MiB | 90 days by day and category: 3 files, 13.9 MB, 0.95 s; one day, one category: 4.6 MB, 0.26 s; two years: 92 MB, 3.13 s | `layout/order_lines_month_vs_day.txt` |
 | order_lines by day | 728 | median 124 KiB | 90 days: 90 files, 14.2 MB, 1.05 s; one day: 0.14 MB, 0.22 s; two years: 97 MB, 5.04 s | same |
-| Compression | | zstd (Iceberg 1.11.0 table default) | no other codec measured | |
+| Compression zstd (table default, current) | events month 1; order_lines 24 | 65.8 MiB; 88.1 MiB | events month: write 25.5 s, read-all query 3.57 s (69.0 MB read); order_lines: write 18.3 s, Q1 0.80 s (13.9 MB), Q3 2.29 s (92.4 MB) | `layout/compression.txt` |
+| Compression snappy | 2; 24 | 94.6 MiB (+44 %); 120.8 MiB (+37 %) | events month: write 21.5 s, query 6.75 s (99.2 MB; runs 4.55 to 7.11 s); order_lines: write 16.5 s, Q1 0.88 s (19.1 MB), Q3 1.97 s (126.7 MB) | same |
+| Compression gzip | 1; 24 | 65.3 MiB (−1 %); 85.7 MiB (−3 %) | events month: write 35.3 s, query 3.71 s (68.5 MB); order_lines: write 20.3 s, Q1 0.67 s (13.6 MB), Q3 2.22 s (89.9 MB) | same |
+| Compression none | 2; 24 | 181.5 MiB (+176 %); 168.4 MiB (+91 %) | events month: write 22.2 s, query 3.21 s (190.3 MB); order_lines: write 18.9 s, Q1 0.47 s (26.8 MB), Q3 2.86 s (176.6 MB) | same |
 | Maintenance (expiry, compaction) | events 37 → 5 snapshots | referenced files 9,650 → 3,230 MiB; all tables about 10.5 → 3.5 GB | run_log 189 files → 1 | `maintenance/README.md` |
+
+Compression method (`work/tuning/compression_experiment.py`, 16 Dec): copies of the events of
+2026-03 and of all order lines, written the way the pipeline writes (hash distribution, sorted
+within each task) with only `write.parquet.compression-codec` changed; each copy written 3
+times (median reported), each query run 4 times (warm median of the last 3). The codec was
+read from a data file's Parquet footer. Every codec gave the same rows and the same answer to
+every query. The events write includes reading the month from the curated table and sorting
+it, the same work for every codec. The first zstd events write (56.7 s) was the session's
+first write; the median uses all 3 runs. Percentages are against zstd.
+
+What it shows: gzip is no smaller than zstd (−1 % and −3 %) and writes the events month
+9.8 s slower. Snappy writes it 4.0 s faster (the two later zstd writes varied by 2.4 s), with
+files 44 % (events) and 37 % (order lines) larger. Against zstd, query times differ by at most
+0.6 s, except the snappy events query, whose runs varied by 2.6 s; at these sizes reading is
+not the cost. Not measured: a full rebuild with another codec. 24
+months at 4.0 s each would be about 96 s (an estimate), close to the 91.7 s spread between
+warm full rebuilds, so one run would not show it.
 
 ## Did the targets hold?
 

@@ -35,4 +35,5 @@ Time taken: 3.572 seconds, Fetched 3 row(s)
 # Orphan check after the run stopped at 62 s (16 Dec 10:56 UTC):
 # file: /home/jovyan/lake/warehouse/curated/events/data/event_ts_month=2026-03/00000-465-32d7d10f-2f55-4c87-bf31-f6651a105e13-0-00001.parquet, 14,934,016 bytes
 # rows in lake.curated.events.all_files with that path: 0 (referenced by no snapshot)
-# Deletable from 17 Dec 10:52 UTC (orphan clean-up refuses files under 24 h).
+# Deletable from 17 Dec 10:52 UTC with --orphans-older-than-hours 24 (orphan clean-up refuses
+# files under 24 h; the job's default window is 72 h, so from 19 Dec without the flag).

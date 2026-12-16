@@ -18,7 +18,11 @@ one-month reprocess must rewrite only that month's files. Layout as built:
 | `promotion_windows`, `promotion_performance` | none (370 and 74 rows) | rewritten whole every run | 1 file each |
 
 Parquet compression: zstd, the Iceberg 1.11.0 table default (`write.parquet.compression-codec`,
-iceberg.apache.org/docs/1.11.0/configuration/); no other codec was measured.
+iceberg.apache.org/docs/1.11.0/configuration/). Measured on 16 Dec against snappy, gzip and
+no compression, on one month of events and on all order lines (`runtime_report.md`, File
+layout experiments): gzip is about the same size (−1 %, −3 %) and writes the events month
+9.8 s slower; snappy writes it 4.0 s faster with files 44 % and 37 % larger; query times
+differ from zstd's by at most 0.6 s, except one noisy snappy query.
 Target file size: Iceberg default 512 MB (`write.target-file-size-bytes`, same page).
 
 Measured:
