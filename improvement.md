@@ -2,10 +2,18 @@
 
 ## The problem it solves
 
-<your bullets: Nana's question is a yes/no per promotion (did it pay for itself?), but
-`promotion_performance` answers it in ratios, medians and status codes she would need
-Adwoa to translate; what goes wrong if she reads the ratios herself (e.g. a ratio of 10
-with "no baseline" or "provisional" beside it)>
+- Nana's question is a yes or no for each promotion: did it pay for itself?
+  `promotion_performance` answers it in ratios, medians and status codes, which she would
+  need Adwoa to translate.
+- The table's `revenue_ratio` is already on net revenue after discounts, so a ratio above 1
+  does mean more than a normal week after the discount. But the table does not say so in
+  words, it gives a ratio rather than an amount of money, and it gives no verdict.
+- Reading the ratios alone can mislead. A ratio of 10 next to "no baseline" is not a
+  result, because there is nothing to compare with. Next to "provisional" it may still
+  change, because over half of that promotion's revenue was still pending when exported.
+  Both look like strong results to someone who does not know what the codes mean.
+- The bulk buyer is a third of revenue. A reader has to know which figures include them
+  and which leave them out, or one customer's orders can decide a promotion's result.
 
 ## What I built
 
@@ -43,15 +51,34 @@ What it does not show (facts, not measured here):
 
 ## What it is worth to Nana
 
-<your bullets: what decision it lets her make, and which promotions she should not
-decide on yet (the "may change" and "cannot tell" rows); what it is worth to Adwoa>
+- One line per promotion in plain words, on a page she can read without SQL or a
+  translator. She can weigh each promotion by its verdict, not by a ratio.
+- It shows which results are not ready to decide on: 12 "may change" and 2 "cannot tell",
+  plus 2 "weak" that rest on only 2 normal weeks. That is 16 of 74; the other 58 are firm.
+- It states its own limits next to the verdicts: revenue after discounts, not profit, and
+  no measure of sales moved from the days after a promotion. Those are the points where the
+  Marketing and Finance positions can still differ, even with 0 promotions earning less
+  than a normal week.
+- For Adwoa: she no longer has to translate the table for Nana. Because the scorecard
+  refuses to write if its figures differ from `promotion_performance`, she can rely on the
+  two agreeing without checking them by hand.
 
 ## What it cost
 
-- Build time: <your figure>.
+- Build time: about 15 min for the job on 16 Dec (first run 11:03 UTC, final version with
+  the run id 11:10 UTC, after a short check of the pipeline's definitions), plus <your
+  time> for this write-up.
 - About 130 lines of code, built-in Spark functions only (no Python functions over rows),
   and one more table.
-- About 30 s per run, outside the pipeline, so the 20-min and 3-min targets are
-  unchanged. It must be re-run after each pipeline run; until then it shows the previous
-  run's figures (its rows carry no run id; <your call: add the pipeline's run_id, or run it
-  as a fifth stage>).
+- About 30 s per run, outside the pipeline, so the 20-min and 3-min targets are unchanged.
+  It must be re-run after each pipeline run. Until then it shows the previous run's
+  figures, and the page says which run it was built from.
+- Run id: each row carries `pipeline_run_id`, and the page opens with "Built from pipeline
+  run 20261216T105307Z-61cc01", the latest run. Anyone can compare it with the latest
+  succeeded run in `run_log`.
+- It stays a separate job rather than a fifth stage. As a fifth stage, its 30 s would take
+  a month run from the 146.9 s median to about 177 s, leaving about 3 s of the 3-min target
+  (estimate). That margin is too thin to give away for a page that can run afterwards.
+
+---
+AI use: <confirm or correct> Claude built the scorecard job and drafted "What I built" and the cost facts from the code and its run; the problem, its value to Nana and Adwoa, and the run-id decision are mine.
