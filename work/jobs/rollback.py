@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import sys
 
+from kloudkart import tables
 from kloudkart.session import build_spark
 
 
@@ -30,6 +31,7 @@ def main() -> int:
         print(f"# {r.committed_at:%Y-%m-%d %H:%M:%S} {r.snapshot_id} parent {r.parent_id} "
               f"{r.operation:<9} added {r.added} deleted {r.deleted} records {r.records} "
               f"{'(current line)' if r.is_current_ancestor else ''}")
+    print(f"# current snapshot (main branch): {tables.current_snapshot_id(spark, table)}")
     if len(sys.argv) > 2:
         target = int(sys.argv[2])
         before = history[0].snapshot_id

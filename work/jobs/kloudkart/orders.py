@@ -273,12 +273,9 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
                          "misfiled_export": misfiled,
                          "lines_of_20_plus_units_not_bulk_buyer":
                              written["large_lines_other_customers"] or 0},
-            "snapshot_order_lines": _snapshot_id(spark, tables.ORDER_LINES),
-            "snapshot_quarantine": _snapshot_id(spark, tables.QUARANTINE),
+            "snapshot_order_lines": tables.current_snapshot_id(spark, tables.ORDER_LINES),
+            "snapshot_quarantine": tables.current_snapshot_id(spark, tables.QUARANTINE),
         },
     }
 
 
-def _snapshot_id(spark: SparkSession, table: str) -> int:
-    return spark.sql(f"SELECT snapshot_id FROM {table}.snapshots "
-                     "ORDER BY committed_at DESC LIMIT 1").first()[0]

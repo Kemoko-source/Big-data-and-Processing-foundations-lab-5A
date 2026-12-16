@@ -192,12 +192,6 @@ def _reasons(rows: DataFrame, products: DataFrame, type_map: DataFrame) -> DataF
                 .withColumn("period_ts", F.coalesce(event_ts, F.col("arrival_date").cast("timestamp"))))
 
 
-def _snapshot_id(spark: SparkSession, table: str) -> int:
-    """The table's current snapshot id, for the run log and for time travel."""
-    return spark.sql(f"SELECT snapshot_id FROM {table}.snapshots "
-                     "ORDER BY committed_at DESC LIMIT 1").first()[0]
-
-
 def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> dict:
     """Build curated events for the whole history (month None) or one month; returns counts."""
     started = time.time()
@@ -274,7 +268,7 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
             "quarantine_by_reason": {f"{r}/{d}" if d else r: n
                                      for (r, d), n in sorted(counts.items(), key=str) if r},
             "warnings": {"arrived_more_than_7_days_late": late_rows},
-            "snapshot_events": _snapshot_id(spark, tables.EVENTS),
-            "snapshot_quarantine": _snapshot_id(spark, tables.QUARANTINE),
+            "snapshot_events": tables.current_snapshot_id(spark, tables.EVENTS),
+            "snapshot_quarantine": tables.current_snapshot_id(spark, tables.QUARANTINE),
         },
     }

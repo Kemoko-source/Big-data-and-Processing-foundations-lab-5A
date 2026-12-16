@@ -110,7 +110,7 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
         "source_file", F.lit(run_id).alias("run_id"))
     rejected = spark.createDataFrame(rejected_plan.collect(), rejected_plan.schema)
 
-    before = _snapshot_id(spark, tables.ORDER_LINES)
+    before = tables.current_snapshot_id(spark, tables.ORDER_LINES)
     apply.createOrReplaceTempView("finance_corrections_to_apply")
     month_condition = ""
     if month is not None:
@@ -127,7 +127,7 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
             t.discount_ghs = s.correct_discount_ghs,
             t.corrected_on = s.raised_on,
             t.correction_reason = s.reason""")
-    after = _snapshot_id(spark, tables.ORDER_LINES)
+    after = tables.current_snapshot_id(spark, tables.ORDER_LINES)
     rejected.writeTo(tables.QUARANTINE).overwrite(overwrite_quarantine)
 
     # Reconciliation, read back: lines now carrying a correction, and quarantined rows.
@@ -156,7 +156,7 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
             "quarantine_by_reason": dict(sorted(counts.items())),
             "snapshot_order_lines_before_merge": before,
             "snapshot_order_lines": after,
-            "snapshot_quarantine": _snapshot_id(spark, tables.QUARANTINE),
+            "snapshot_quarantine": tables.current_snapshot_id(spark, tables.QUARANTINE),
         },
     }
 
@@ -183,6 +183,3 @@ def _lines(spark: SparkSession, raw: DataFrame, month: dt.date | None) -> DataFr
     return month_lines.unionByName(looked_up)
 
 
-def _snapshot_id(spark: SparkSession, table: str) -> int:
-    return spark.sql(f"SELECT snapshot_id FROM {table}.snapshots "
-                     "ORDER BY committed_at DESC LIMIT 1").first()[0]

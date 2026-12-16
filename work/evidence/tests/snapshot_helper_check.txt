@@ -1,0 +1,29 @@
+# 16 Dec: snapshot ids now read from <table>.refs (main branch); check
+# 2026-12-16 10:25:24 6633672667593614760 parent 8415210776197693037 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:24:56 8415210776197693037 parent 5256734182728195933 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:22:36 5256734182728195933 parent 5559840671106376732 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:22:05 5559840671106376732 parent 6618090134650858342 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:19:50 6618090134650858342 parent 8715853157529096286 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:19:27 8715853157529096286 parent 4948892874910555458 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:17:04 4948892874910555458 parent 2054442334559245594 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:16:27 2054442334559245594 parent 1229243452653538233 overwrite added 24 deleted 24 records 5089479 (current line)
+# current snapshot (main branch): 6633672667593614760
+# run 20261216T102743Z-78c73e: month 2026-03, data /home/jovyan/data/history, stages ['events', 'order_lines', 'corrections', 'promotions'], Spark 4.1.3, local[4], app local-1797416864995
+# stage events: 4,951,418 rows in scope = 4,951,418 curated + 0 quarantined, 59.5 s
+#   {"files_read": 38, "quarantine_by_reason": {}, "snapshot_events": 7760204666481442360, "snapshot_quarantine": 8244960637604360896, "warnings": {"arrived_more_than_7_days_late": 0}}
+# stage order_lines: 233,853 rows in scope = 233,853 curated + 0 quarantined, 24.3 s
+#   {"before_launch_lines": 2, "clock_fix_applied": 100932, "exports_read": ["2026-03-02", "2026-04-02", "2026-05-02"], "files_read": 3, "quarantine_by_reason": {}, "snapshot_order_lines": 9059362036760121133, "snapshot_quarantine": 4477442856852882130, "warnings": {"clock_fix_ambiguous": 0, "lines_of_20_plus_units_not_bulk_buyer": 0, "misfiled_export": 0}}
+# stage corrections: 1,886 rows in scope = 1,884 curated + 2 quarantined, 20.6 s
+#   {"applied_to_lines": 1884, "discount_change_ghs": "347582.51", "quarantine_by_reason": {"duplicate_correction": 2}, "snapshot_order_lines": 8735116252552948441, "snapshot_order_lines_before_merge": 9059362036760121133, "snapshot_quarantine": 317124813281023049}
+# stage promotions: 74 rows in scope = 74 curated + 0 quarantined, 9.5 s
+#   {"baseline": {"no_baseline": 2, "weak_2_windows": 2}, "comparison_windows_used": 277, "dropped": {"before_history": 9, "overlaps_promotion": 10}, "measured": "20 used windows re-measured (windows overlapping the month)", "provisional": 12, "snapshot_promotion_performance": 1070350641981093462, "windows": 370}
+# run 20261216T102743Z-78c73e succeeded in 119.7 s
+# 2026-12-16 10:29:42 8735116252552948441 parent 9059362036760121133 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:29:15 9059362036760121133 parent 6633672667593614760 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:25:24 6633672667593614760 parent 8415210776197693037 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:24:56 8415210776197693037 parent 5256734182728195933 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:22:36 5256734182728195933 parent 5559840671106376732 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:22:05 5559840671106376732 parent 6618090134650858342 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:19:50 6618090134650858342 parent 8715853157529096286 overwrite added 1 deleted 1 records 5089479 (current line)
+# 2026-12-16 10:19:27 8715853157529096286 parent 4948892874910555458 overwrite added 1 deleted 1 records 5089479 (current line)
+# current snapshot (main branch): 8735116252552948441

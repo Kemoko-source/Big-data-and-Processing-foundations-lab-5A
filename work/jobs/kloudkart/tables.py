@@ -278,6 +278,18 @@ def _ensure_partitions(spark: SparkSession, table: str, target: str) -> None:
     spark.sql(f"ALTER TABLE {table} REPLACE PARTITION FIELD {fields[0]} WITH {target}")
 
 
+def current_snapshot_id(spark: SparkSession, table: str) -> int:
+    """current_snapshot_id <spark> <table>: the snapshot the table's main branch points at.
+
+    Read from the refs metadata table, not "latest committed_at" in snapshots: after a
+    rollback the latest committed snapshot is no longer the current one.
+    """
+    row = spark.sql(f"SELECT snapshot_id FROM {table}.refs WHERE name = 'main'").first()
+    if row is None:
+        raise RuntimeError(f"{table} has no main branch (no snapshot yet)")
+    return row[0]
+
+
 def ensure_tables(spark: SparkSession) -> list[str]:
     """ensure_tables <spark>: create any missing namespace and table; returns the tables created."""
     created = []

@@ -27,8 +27,7 @@ TAG = "before-mid-lab-change"
 
 def describe(spark: SparkSession) -> dict:
     return {
-        "snapshot": spark.sql(f"SELECT snapshot_id FROM {T}.snapshots "
-                              "ORDER BY committed_at DESC LIMIT 1").first()[0],
+        "snapshot": tables.current_snapshot_id(spark, T),
         "files": {r.file_path for r in spark.sql(f"SELECT file_path FROM {T}.files").collect()},
         "columns": [f.name for f in spark.table(T).schema.fields],
         "partition": tables._partition_fields(spark, T),

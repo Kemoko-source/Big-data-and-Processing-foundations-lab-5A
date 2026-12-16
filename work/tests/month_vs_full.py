@@ -40,11 +40,6 @@ QUARANTINE_SOURCES = ("events", "order_lines", "corrections")
 WHOLE_TABLES = (tables.PROMOTION_WINDOWS, tables.PROMOTION_PERFORMANCE)
 
 
-def current_snapshot(spark: SparkSession, table: str) -> int:
-    return spark.sql(f"SELECT snapshot_id FROM {table}.snapshots "
-                     "ORDER BY committed_at DESC LIMIT 1").first()[0]
-
-
 def at(spark: SparkSession, table: str, snapshot: int | None) -> DataFrame:
     reader = spark.read
     if snapshot is not None:
@@ -74,7 +69,7 @@ def main() -> int:
     spark = build_spark("month-vs-full")
     mode = sys.argv[1]
     if mode == "snapshot":
-        ids = {t: current_snapshot(spark, t) for t in (*TIME_COLUMN, *WHOLE_TABLES)}
+        ids = {t: tables.current_snapshot_id(spark, t) for t in (*TIME_COLUMN, *WHOLE_TABLES)}
         with open(sys.argv[2], "w") as out:
             json.dump(ids, out, indent=1)
         print(f"# snapshots {ids}")

@@ -220,7 +220,7 @@ def run(spark: SparkSession, root: Path, month: dt.date | None, run_id: str) -> 
                 F.col("dropped_reason").isNotNull()).groupBy("dropped_reason").count().collect()},
             "baseline": {"no_baseline": summary.no_baseline, "weak_2_windows": summary.weak},
             "provisional": summary.provisional,
-            "snapshot_promotion_performance": _snapshot_id(spark, tables.PROMOTION_PERFORMANCE),
+            "snapshot_promotion_performance": tables.current_snapshot_id(spark, tables.PROMOTION_PERFORMANCE),
         },
     }
 
@@ -295,6 +295,3 @@ def _performance(windows: DataFrame, promos: DataFrame, run_id: str) -> DataFram
                 "comparison_weeks_dropped", F.lit(run_id).alias("run_id")))
 
 
-def _snapshot_id(spark: SparkSession, table: str) -> int:
-    return spark.sql(f"SELECT snapshot_id FROM {table}.snapshots "
-                     "ORDER BY committed_at DESC LIMIT 1").first()[0]
