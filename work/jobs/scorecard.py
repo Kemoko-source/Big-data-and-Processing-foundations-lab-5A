@@ -63,7 +63,10 @@ def build(spark):
                         F.col("net_revenue_excl_bulk_ghs").alias("net_revenue_ghs"),
                         F.col("baseline_net_revenue_excl_bulk_ghs").alias("normal_week_net_revenue_ghs"),
                         extra.cast("decimal(18,2)").alias("extra_net_revenue_ghs"),
-                        F.coalesce("discount_given_ghs", F.lit(0).cast("decimal(18,2)")).alias("discount_given_ghs"),
+                        # 0 only for a measured window with no eligible lines; unknown stays NULL.
+                        F.when(F.col("net_revenue_excl_bulk_ghs").isNotNull(),
+                               F.coalesce("discount_given_ghs", F.lit(0).cast("decimal(18,2)")))
+                         .alias("discount_given_ghs"),
                         verdict.alias("verdict"), confidence.alias("confidence"),
                         F.col("note"),
                         F.col("run_id").alias("pipeline_run_id"),
@@ -72,8 +75,10 @@ def build(spark):
 
 
 def check(rows) -> None:
+    # An unmeasured window (net NULL) must have no lines either; a measured one must match.
     bad = [r.promo_code for r in rows
-           if (r.net_revenue_ghs or 0) != 0 and abs((r.check_net_ghs or 0) - r.net_revenue_ghs) > 0.01]
+           if ((r.check_net_ghs or 0) != 0 if r.net_revenue_ghs is None
+               else abs((r.check_net_ghs or 0) - r.net_revenue_ghs) > 0.01)]
     if bad:
         sys.exit(f"scorecard net revenue differs from promotion_performance for {bad}; not written")
 
