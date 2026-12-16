@@ -1,0 +1,3 @@
+# lake.curated.promotion_scorecard: 74 rows, snapshot 5639139001385820901; report /home/jovyan/work/evidence/scorecard/promotion_scorecard.md
+#     2  cannot tell: no normal weeks to compare with
+#    72  earned more than a normal week, after discounts

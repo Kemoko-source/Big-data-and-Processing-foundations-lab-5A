@@ -21,16 +21,13 @@ the analyst's report.
 
 ## Summary
 
-> Draft. The last two statements before the questions become true only once the pipeline
-> and the curated-side reconciliation exist; confirm them then and remove this note.
-
 Three problems in the exports change which promotions look successful. From March 2025 to April 2026 every app order was stamped one hour late, which pushes orders out of the short flash-sale windows and makes 43 promotions' revenue about 18% lower than it should be. One customer buys in bulk, 20 to 200 units per order line where no other customer buys more than 19, and accounts for a third of all revenue. Depending on when it happens to order, it can make a promotion look much better or worse than it was. November 2025 was exported twice, so the current report's method would roughly double revenue for Black Friday 2025 and the three November flash sales. Our figures correct the clock and the duplicate export, show every promotion with and without this customer, and mark 12 recent promotions, including Black Friday 2024, as provisional because their orders weren't settled when they were exported. Every row in the raw exports is accounted for, either in the cleaned data or set aside with a recorded reason.
 
 Three questions for you: should returned orders count toward net revenue, can you send a fresh export for the periods still marked pending, and do Finance's five refunds for orders we can't find (GHS 1,136) come from another system?
 
 ## Reconciliation
 
-Raw side (from the exports). The curated-side rows are added when the pipeline exists.
+Raw side (from the exports) and curated side (counted in the curated tables on 16 Dec 2026, after the final full rebuild and month runs).
 
 | Stage | Rows | Delta | Reason |
 |---|---|---|---|
@@ -45,7 +42,11 @@ Raw side (from the exports). The curated-side rows are added when the pipeline e
 | … that correct an exported line | 1,884 | | D33, D48 |
 | … repeated rows (same line, same value) | | −2 | D34, D44 |
 | … for orders in no export | | −5 | D33, D44 |
-| Curated events / order lines / quarantine | *pipeline* | | |
+| Curated events (`lake.curated.events`) | 107,493,310 | | equals distinct events inside the history |
+| Curated order lines (`lake.curated.order_lines`) | 5,089,479 | | equals distinct order lines |
+| … with a Finance correction applied | 1,884 | | equals the correction rows that correct an exported line |
+| Set aside with a reason (`lake.curated.quarantine`) | 650,896 | | 429,495 `duplicate_event` + 583 `outside_history_window` + 220,811 `superseded_by_later_export` + 2 `duplicate_correction` + 5 `order_not_in_export` |
+| Raw rows = curated + set aside | 107,923,388 + 5,310,290 + 1,891 = 113,235,569 | 0 | 107,493,310 + 5,089,479 + 1,884 + 650,896 = 113,235,569 |
 
 ## Findings, ranked by risk
 
