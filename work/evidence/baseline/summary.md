@@ -82,4 +82,4 @@ At 3x the peak is 1.89 of 2.00 GiB: it fits with about 5 % headroom.
 
 Not comparable with the Spark full rebuild (1,089.4 s): that builds the whole curated
 history (every event and order line, deduplicated, clock-fixed, corrected, queryable); this
-answers one question from 9 % of the rows.
+answers one question from 8.4 M event rows (9 % of the 90.8 M rows read, about 8 % of all 107.9 M).
