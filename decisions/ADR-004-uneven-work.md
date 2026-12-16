@@ -25,11 +25,16 @@ Causes, as far as known:
   each month partition to one writer task, and a month run writes one month.
 - Stage 30's spread: likely month size (orders grew from about 2,600 to 4,000 a day); not
   checked task by task.
-- Stage 27's 90x gap: not confirmed for this run; the task list was not examined. The same
-  pattern in the first full rebuild (stage 17: median 0.9 s, max 128.6 s over 503 tasks)
-  was traced to the tasks holding the old platform's month-long files, 4 to 5 M rows each,
-  beside the new platform's small daily files (`work/evidence/tuning/log.md`, "Starting
-  point").
+- Stage 27's 90x gap: task time follows the rows each task reads
+  (`work/evidence/tuning/a6_stage27_tasks.txt`, from the history server's task list). 25
+  of 307 tasks read 2 to 5 M rows each and take 16.9 to 36.6 s (median 27.4 s); the other
+  282 read a median of 43,000 rows and take 0.37 s. 25 of the 30 slowest tasks are in the
+  first group. Those 25 tasks read 92.5 M rows, more than the old platform's 35.3 M, so
+  they are not only the old platform's month-long files: new-platform data is in them too.
+  Which files each task read is not in the task list (not checked). In the first full
+  rebuild, the same pattern (stage 17: median 0.9 s, max 128.6 s over 503 tasks) was put
+  down to the old platform's month-long files, 4 to 5 M rows each
+  (`work/evidence/tuning/log.md`, "Starting point").
 - No join or aggregation is shuffled by a hot key. Guests (`customer_id` 0 on the new
   platform, NULL on the old) are not a join key: duplicates are keyed on (`platform`,
   `event_id`), and the only join on `customer_id` (bulk buyer flag) is a broadcast join, so

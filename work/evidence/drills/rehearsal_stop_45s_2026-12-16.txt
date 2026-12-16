@@ -1,0 +1,30 @@
+# 10:46:58 before: running jobs (expect none):
+# 10:46:59 before: current snapshots (main):
+events	7760204666481442360
+quarantine	317124813281023049
+order_lines	8735116252552948441
+Time taken: 3.931 seconds, Fetched 3 row(s)
+# 10:47:11 start: run_pipeline.py --month 2026-03
+# 10:47:56 stop: pkill -f org.apache.spark.deploy.SparkSubmit
+pkill exit 0
+# 10:47:59 submit.sh exited with 143
+# 10:48:02 after: running jobs (expect none):
+# 10:48:03 after: last output of the stopped run:
+# run 20261216T104716Z-fce4f3: month 2026-03, data /home/jovyan/data/history, stages ['events', 'order_lines', 'corrections', 'promotions'], Spark 4.1.3, local[4], app local-1797418038549
+# 10:48:03 after: stages started and never ended:
+20261215T155701Z-bfb91c	promotions	full	NULL	2026-12-15 15:57:13.75918
+20261216T104716Z-fce4f3	events	month	2026-03	2026-12-16 10:47:26.24221
+Time taken: 6.307 seconds, Fetched 2 row(s)
+# 10:48:20 after: current snapshots (main):
+events	7760204666481442360
+quarantine	317124813281023049
+order_lines	8735116252552948441
+Time taken: 3.473 seconds, Fetched 3 row(s)
+# 10:48:32 recover: re-run the same command
+# run 20261216T104837Z-a3480f: month 2026-03, data /home/jovyan/data/history, stages ['events', 'order_lines', 'corrections', 'promotions'], Spark 4.1.3, local[4], app local-1797418119184
+# stage events: 4,951,418 rows in scope = 4,951,418 curated + 0 quarantined, 55.8 s
+# stage order_lines: 233,853 rows in scope = 233,853 curated + 0 quarantined, 26.8 s
+# stage corrections: 1,886 rows in scope = 1,884 curated + 2 quarantined, 17.2 s
+# stage promotions: 74 rows in scope = 74 curated + 0 quarantined, 10.6 s
+# run 20261216T104837Z-a3480f succeeded in 116.2 s
+# 10:50:43 re-run exit 0

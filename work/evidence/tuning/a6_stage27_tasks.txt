@@ -1,0 +1,20 @@
+# Stage 27 of the attempt-6 full rebuild (app local-1797343632637, events read and classify):
+# task time against input rows, from the history server REST API (stages/27/0/taskList); 16 Dec
+tasks 307
+slowest 12: seconds, records read, MiB read
+    36.6 s  5,112,323 rows     0.0 MiB
+    34.6 s  5,315,467 rows     0.0 MiB
+    34.0 s  4,826,345 rows     0.0 MiB
+    33.6 s  4,721,088 rows     0.0 MiB
+    33.2 s  4,718,497 rows     0.0 MiB
+    33.0 s  4,733,338 rows     0.0 MiB
+    31.9 s  3,001,449 rows     0.0 MiB
+    31.5 s  3,966,033 rows     0.0 MiB
+    31.2 s  3,119,319 rows     0.1 MiB
+    31.1 s  3,066,540 rows     0.1 MiB
+    31.0 s  3,029,119 rows     0.1 MiB
+    30.1 s  3,775,451 rows     0.0 MiB
+records per task: median 43,000, max 5,315,467
+tasks reading >= 2 M rows: 25, time median 27.4 s, min 16.9 s, total rows 92,544,167
+tasks reading < 2 M rows: 282, time median 0.37 s, max 11.7 s
+of the 30 slowest tasks, 25 read >= 2 M rows

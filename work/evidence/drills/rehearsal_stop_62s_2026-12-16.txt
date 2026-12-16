@@ -1,0 +1,38 @@
+# 10:51:09 before: running jobs (expect none):
+# 10:51:09 before: current snapshots (main):
+events	7658909985940270733
+quarantine	1797388748882123147
+order_lines	683261784846445244
+Time taken: 4.387 seconds, Fetched 3 row(s)
+# 10:51:25 start: run_pipeline.py --month 2026-03
+# 10:52:27 stop: pkill -f org.apache.spark.deploy.SparkSubmit
+pkill exit 0
+# 10:52:29 submit.sh exited with 143
+# 10:52:33 after: running jobs (expect none):
+# 10:52:33 after: last output of the stopped run:
+# run 20261216T105130Z-36ea58: month 2026-03, data /home/jovyan/data/history, stages ['events', 'order_lines', 'corrections', 'promotions'], Spark 4.1.3, local[4], app local-1797418292245
+# 10:52:33 after: stages started and never ended:
+20261215T155701Z-bfb91c	promotions	full	NULL	2026-12-15 15:57:13.75918
+20261216T105130Z-36ea58	events	month	2026-03	2026-12-16 10:51:39.821475
+20261216T104716Z-fce4f3	events	month	2026-03	2026-12-16 10:47:26.24221
+Time taken: 6.506 seconds, Fetched 3 row(s)
+# 10:52:50 after: current snapshots (main):
+events	7658909985940270733
+quarantine	1797388748882123147
+order_lines	683261784846445244
+Time taken: 3.572 seconds, Fetched 3 row(s)
+# 10:53:02 recover: re-run the same command
+# run 20261216T105307Z-61cc01: month 2026-03, data /home/jovyan/data/history, stages ['events', 'order_lines', 'corrections', 'promotions'], Spark 4.1.3, local[4], app local-1797418388988
+# stage events: 4,951,418 rows in scope = 4,951,418 curated + 0 quarantined, 62.3 s
+# stage order_lines: 233,853 rows in scope = 233,853 curated + 0 quarantined, 24.8 s
+# stage corrections: 1,886 rows in scope = 1,884 curated + 2 quarantined, 17.8 s
+# stage promotions: 74 rows in scope = 74 curated + 0 quarantined, 9.3 s
+# run 20261216T105307Z-61cc01 succeeded in 120.1 s
+# 10:55:17 re-run exit 0
+# 10:55:17 files written to the warehouse by the stopped run (orphans if not in a snapshot):
+1
+
+# Orphan check after the run stopped at 62 s (16 Dec 10:56 UTC):
+# file: /home/jovyan/lake/warehouse/curated/events/data/event_ts_month=2026-03/00000-465-32d7d10f-2f55-4c87-bf31-f6651a105e13-0-00001.parquet, 14,934,016 bytes
+# rows in lake.curated.events.all_files with that path: 0 (referenced by no snapshot)
+# Deletable from 17 Dec 10:52 UTC (orphan clean-up refuses files under 24 h).

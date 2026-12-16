@@ -41,7 +41,10 @@ Start:
 ./scripts/submit.sh jobs/run_pipeline.py --month 2026-03     # one month, about 2.5 min
 ```
 
-Stop (UNTESTED: test before day 6, then delete this note):
+Stop (steps 2 to 5 tested on 16 Dec, `work/evidence/drills/rehearsal_stop_*`: `pkill`
+stopped the job, `submit.sh` exited with 143, no process was left, the tables kept their
+previous snapshots, and re-running the same command recovered in about 2 min. Step 1,
+Ctrl-C, was not tested):
 
 1. Press Ctrl-C in the terminal that ran `submit.sh`.
 2. Check whether the job is still running inside the container:
@@ -55,7 +58,9 @@ Check:
 
 - Exit code of `submit.sh`: 0 = every stage succeeded and reconciled; non-zero = stopped,
   with the reason in the last lines of output.
-- `lake.ops.run_log`. How to run SQL by hand is not settled yet (no helper script). Queries:
+- `lake.ops.run_log`. Run SQL by hand with `./scripts/sql.sh "<one SQL statement>"` (about
+  10 s; it starts its own Spark driver, so only when no job is running, section 1).
+  Queries:
 
   ```sql
   -- the last runs, newest first
@@ -65,13 +70,16 @@ Check:
   ORDER BY logged_at DESC
   LIMIT 20;
 
-  -- stages that started and never ended (a stopped or running job)
+  -- stages that started and never ended (a stopped or running job), newest first.
+  -- Older rows can be earlier interrupted runs (one from 15 Dec is there): look at the
+  -- run_id of the incident only.
   SELECT s.run_id, s.stage, s.mode, s.month, s.logged_at
   FROM lake.ops.run_log s
   WHERE s.status = 'started'
     AND NOT EXISTS (SELECT 1 FROM lake.ops.run_log e
                     WHERE e.run_id = s.run_id AND e.stage = s.stage
-                      AND e.status IN ('succeeded', 'failed'));
+                      AND e.status IN ('succeeded', 'failed'))
+  ORDER BY s.logged_at DESC;
   ```
 
 - The `detail` column of a `succeeded` row holds the snapshot id each stage committed
@@ -104,7 +112,9 @@ Facts:
   its previous snapshot. A reader never sees half a write.
 - A stopped stage leaves a `started` row with no matching end row in `run_log`.
 - Files the stopped write had already written stay on disk, referenced by no snapshot
-  (orphans).
+  (orphans). Seen in the 16 Dec rehearsal: a month run stopped 62 s in left one partial
+  14.2 MiB events file for March, in no snapshot (`all_files` count 0), while the table
+  stayed at its previous snapshot.
 - A stage writes more than one table, one commit each: events then quarantine; order_lines
   then quarantine; corrections MERGE into order_lines then quarantine. In a run, order_lines
   is committed twice: first with the exported discounts (order lines stage), then with
