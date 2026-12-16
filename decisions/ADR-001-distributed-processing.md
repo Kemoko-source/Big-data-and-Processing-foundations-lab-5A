@@ -19,8 +19,8 @@ Measured (all on this machine, pinned limits; full figures in the evidence files
 | Analyst's script, unmodified | same | first 26 days (2.5 % of events) | largest scale that survived every run (4 of 4) | median 8.5 s | 1.93 to 2.04 GiB |
 | Single-machine rewrite of the event measures (skips file sections outside the promotion windows, 4 columns, filter while reading) | same | full history | 351 of 351 windows equal Spark's | median 39.9 s (3 runs) | 0.87 GiB |
 | same | same | 3x volume (each kept row 3 times; reading not tripled) | 351 of 351 equal Spark x 3 | 65.7 s (1 run); about 130 s with a true 3x read (estimate) | 1.89 GiB of 2.00 |
-| Spark full rebuild (all stages, whole curated history) | Spark container, local[4], 4 CPU / 6 GB | full history | target < 20 min | 1,089.4 s = 18.2 min (1 run) | not measured (driver set to 4g) |
-| Spark one-month reprocess | same | 2026-03 | target < 3 min; equals the full rebuild | median 160.9 s (3 runs) | |
+| Spark full rebuild (all stages, whole curated history) | Spark container, local[4], 4 CPU / 6 GB | full history | target < 20 min | median 1,022.9 s = 17.0 min (3 warm runs); worst 17.9 min; cold 17.6 min | not measured (driver set to 4g) |
+| Spark one-month reprocess | same | 2026-03 | target < 3 min; equals the full rebuild | median 146.9 s (3 warm runs) | |
 
 What the two jobs do is not the same: Spark builds the whole curated history (every event
 and order line deduplicated, clock-fixed (event times put on one clock across the two
@@ -33,7 +33,7 @@ Spark here runs in local mode on one machine: no cluster has been tried or price
 lab reference: "If local mode is enough, the honest answer to Nana is a better-written
 job, not more hardware" (DE05 lab reference, "Is Spark justified").
 
-Evidence: `work/evidence/baseline/summary.md`, `work/evidence/baseline/single_machine_*.txt`,
+Evidence: `runtime_report.md` and `work/evidence/final/` (final timings), `work/evidence/baseline/summary.md`, `work/evidence/baseline/single_machine_*.txt`,
 `work/evidence/tuning/log.md`, `work/evidence/tuning/m1_full.txt`.
 
 ## Decision
@@ -98,8 +98,8 @@ Evidence: `work/evidence/baseline/summary.md`, `work/evidence/baseline/single_ma
   - It scales out without rewriting the jobs, since the PySpark code is already written.
   - It is the only option on the table with clear headroom beyond 3x.
 - **Why rejected:**
-  - Nothing measured today needs it. Local mode meets both targets (18.2 min against
-    20 min; 160.9 s against 3 min).
+  - Nothing measured today needs it. Local mode meets both targets (17.0 min against
+    20 min; 146.9 s against 3 min, medians of 3 warm runs).
   - It has not been run or priced, so any claim that it is faster or affordable is a guess.
     Moving data across a network may also make jobs this size slower, not faster; that risk
     has not been measured.
@@ -114,18 +114,18 @@ Evidence: `work/evidence/baseline/summary.md`, `work/evidence/baseline/single_ma
   - Attractive: it is the only option that answers the budget question. It builds the whole
     curated history (deduplicated, clock-fixed, corrected, queryable with SQL), including
     the `promotion_performance` table.
-  - Attractive: both targets are met today. The full rebuild takes 18.2 min (under 20), and
-    a one-month reprocess takes a median of 160.9 s (under 3 min) and equals the full
+  - Attractive: both targets are met today. The full rebuild takes a median of 17.0 min (under 20),
+    and a one-month reprocess takes a median of 146.9 s (under 3 min) and equals the full
     rebuild, so normal updates do not need a full rebuild.
   - Attractive: the same transformations move to a cluster if 3x calls for one. The master
     setting (`local[4]` in `session.py`), the warehouse location (a Hadoop catalog on local
     disk) and the maintenance job's metadata read (`maintenance.py`, from
     `/home/jovyan/lake/warehouse`) would change.
-  - Limit: the full rebuild has only 1.8 min to spare, and that comes from 1 run.
-    [Update from runtime_report.md when the cold and warm medians are in.]
+  - Limit: the full rebuild has about 3 min to spare at the median (177 s) and 2.1 min in
+    the worst run; the month reprocess has 33 s (`runtime_report.md`).
   - Limit: it needs 4 CPU / 6 GB, which is more than the 2 GiB laptop.
-  - Limit: at 3x it would likely miss both targets if time grows with rows (about 55 min for
-    a full rebuild and about 8 min for a month; extrapolated, not measured).
+  - Limit: at 3x it would likely miss both targets if time grows with rows (about 51 min for
+    a full rebuild and about 7 min for a month; extrapolated, not measured).
 
 ## Consequences
 
@@ -136,8 +136,8 @@ Evidence: `work/evidence/baseline/summary.md`, `work/evidence/baseline/single_ma
   - Evidence that today's scale is a code problem, not a hardware problem.
 - **What this costs:**
   - A 4 CPU / 6 GB machine or container for Spark, separate from the analyst's laptop.
-  - Little margin: 1.8 min on the full rebuild, from a single run. [Update from
-    runtime_report.md.]
+  - Little margin: about 3 min on the full rebuild at the median (2.1 min in the worst run)
+    and 33 s on a month reprocess (`runtime_report.md`).
   - A measured 3x run, which has to happen before orders pass 8,000 a day.
 - **What it costs the client if I am wrong:**
   - If Spark's `promotion_performance` numbers were wrong, the budget would rest on bad
@@ -159,8 +159,8 @@ Evidence: `work/evidence/baseline/summary.md`, `work/evidence/baseline/single_ma
 - **3x volume:** not settled, and this ADR does not claim it.
   - The rewrite matched Spark at simulated 3x (351 of 351), but at 94.5 % of memory, after
     1 run, without a tripled read, and without the order lines.
-  - The Spark full rebuild has 1.8 min to spare today, and a linear estimate (not measured)
-    puts it near 55 min at 3x. The one-month reprocess is also estimated to go over its
+  - The Spark full rebuild has about 3 min to spare today (median of 3 warm runs), and a
+    linear estimate (not measured) puts it near 51 min at 3x. The one-month reprocess is also estimated to go over its
     3-min target.
   - The measured 3x run decides between more cores, a cluster, or relaxed targets.
 - **New questions beyond the promotion windows:**

@@ -106,8 +106,8 @@ Table properties set by the pipeline (Iceberg, not Spark settings; ADR-002):
   - Event logs take space on the lake volume and grow with every run: 139 MiB across 152
     logs so far, about 1 MiB a run.
 - **What it costs the client if I am wrong:**
-  - If 4g is too low, runs are slower than they need to be, and the full rebuild has only
-    1.8 min to spare (ADR-001).
+  - If 4g is too low, runs are slower than they need to be, and the full rebuild has about
+    3 min to spare at the median (ADR-001).
   - If the total memory in the container is too high, a run is killed (exit 137) and has to
     be re-run. That delays the answer rather than corrupting it.
 - **What would make me revisit this:**
@@ -120,7 +120,7 @@ Table properties set by the pipeline (Iceberg, not Spark settings; ADR-002):
 - **3x volume:**
   - Spill would grow. If it grows with rows, stage 30 would spill about 23,600 MiB to disk
     (estimate, not measured). That costs time, and ADR-001 already estimates the 3x full
-    rebuild at about 55 min.
+    rebuild at about 51 min.
   - Driver memory is a limited lever here: the container is fixed at 6 GB, so 5g is the
     most there is to try, and it risks exit 137. A measured 3x run decides it.
 - **A drill that kills the job:**

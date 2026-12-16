@@ -1,0 +1,9 @@
+# full_warm_r1: started 2026-12-16T09:25:09Z, run_pipeline.py --full
+# limits: memory.max=6442450944 cpu.max=400000 100000 nproc=8
+# run 20261216T092526Z-08d092: full, data /home/jovyan/data/history, stages ['events', 'order_lines', 'corrections', 'promotions'], Spark 4.1.3, local[4], app local-1797413129822
+# stage events: 107,923,388 rows in scope = 107,493,310 curated + 430,078 quarantined, 915.1 s
+# stage order_lines: 5,310,290 rows in scope = 5,089,479 curated + 220,811 quarantined, 87.4 s
+# stage corrections: 1,891 rows in scope = 1,884 curated + 7 quarantined, 26.2 s
+# stage promotions: 74 rows in scope = 74 curated + 0 quarantined, 36.4 s
+# run 20261216T092526Z-08d092 succeeded in 1074.1 s
+# full_warm_r1: ended 2026-12-16T09:43:37Z

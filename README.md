@@ -84,6 +84,76 @@ Each run writes `work/evidence/baseline/<label>.txt`: the script's output, exit 
 (137 = killed for running out of memory), wall time, the script's peak resident memory and
 the container's memory counters. A run that finishes also writes `<label>.csv`.
 
+## Deliverables
+
+| Deliverable | Where |
+|---|---|
+| Data diagnosis | `data_findings.md` |
+| Pipeline: full rebuild, one-month reprocess, promotion-performance table, table maintenance | `work/jobs/run_pipeline.py`, `work/jobs/maintenance.py` (below) |
+| ADRs | `decisions/ADR-001` … `ADR-005` |
+| Measurement report | `runtime_report.md` |
+| Runbook | `runbooks/recovery.md` (written 16 Dec, before the first drill) |
+| Post-mortems | `postmortems/` (one per drill, after each drill) |
+
+## Pipeline
+
+One driver, four stages in order: events → order lines → Finance corrections → promotion
+tables. Each stage commits each table atomically, appends `started` and `succeeded` (or
+`failed`) rows to `lake.ops.run_log`, and checks that every raw row in scope is in a
+curated table or in `lake.curated.quarantine` with a reason; a failed check stops the run
+with a non-zero exit code. Re-running the same command is the recovery.
+
+```bash
+./scripts/submit.sh jobs/run_pipeline.py --full                  # whole history (about 18 min)
+./scripts/submit.sh jobs/run_pipeline.py --month 2026-03         # one month (about 2.5 min)
+./scripts/submit.sh jobs/run_pipeline.py --month 2026-03 --stages events
+```
+
+| Table | What it holds |
+|---|---|
+| `lake.curated.events` | Every shopper event once, both platforms in one schema, partitioned by month of `event_ts` |
+| `lake.curated.order_lines` | Every order line once (latest export), clock fix applied (`order_ts_corrected`), Finance's corrected discount (`discount_ghs`; exported value in `discount_exported_ghs`, `corrected_on`, `correction_reason`) |
+| `lake.curated.quarantine` | Every row not curated, with `source_table`, `reason` and the raw row as JSON |
+| `lake.curated.promotion_windows` | Each promotion's window and its 4 comparison windows, with measures and why a window was dropped |
+| `lake.curated.promotion_performance` | One row per promotion: ratios to the median comparison window, baseline status, provisional flag, note |
+| `lake.ops.run_log` | One row per stage start and end, with counts and snapshot ids |
+| `lake.config.*` | Event type map, bulk buyers, data gaps (seeded by the pipeline) |
+
+## Tests and checks
+
+```bash
+./scripts/month_vs_full.sh 2026-03 2025-07     # one month equals the full rebuild, no other month touched
+./scripts/submit.sh tests/mid_lab_checks.py before-mid-lab-change   # the mid-lab change checks
+```
+
+## Table maintenance, rollback, mid-lab change
+
+```bash
+./scripts/submit.sh jobs/maintenance.py --report-only   # snapshots, files, sizes per table
+./scripts/submit.sh jobs/maintenance.py                 # tag, compact, expire (> 24 h, keep 5), orphan dry run
+./scripts/submit.sh jobs/maintenance.py --delete-orphans
+./scripts/submit.sh jobs/rollback.py lake.curated.order_lines             # list snapshots
+./scripts/submit.sh jobs/rollback.py lake.curated.order_lines <snapshot>  # roll back (metadata only)
+./scripts/submit.sh jobs/mid_lab_change.py              # correction_reason column, partition target (idempotent)
+```
+
+Snapshots cited by evidence are tagged from `work/evidence/snapshot_tags.json`, so expiry keeps
+them. Orphan clean-up refuses windows under 24 h.
+
+## Measurements
+
+```bash
+./scripts/final_timings.sh                              # 1 cold + 3 warm full rebuilds, 3 warm month runs
+python work/tools/stage_report.py <app-id>              # stages, tasks, shuffle, spill, skew from the history server
+./scripts/submit.sh tuning/layout_experiment.py         # order_lines by month vs by day, Adwoa's queries
+./scripts/dc.sh --profile baseline run --rm -T --entrypoint python pandas \
+    /home/jovyan/work/baseline/single_machine_windows.py --data /home/jovyan/data/history \
+    --spark-windows /home/jovyan/work/evidence/baseline/spark_windows.csv [--copies 3]
+```
+
+The history server: `./scripts/dc.sh --profile history up -d spark-history`, then
+`http://localhost:18080`.
+
 ## Layout
 
 | Path | What it holds |
@@ -101,6 +171,30 @@ the container's memory counters. A run that finishes also writes `<label>.csv`.
 | `work/diagnosis/inventory_exports.py` | Read-only inventory of an export folder: file counts, folder layout, every distinct Parquet schema |
 | `work/diagnosis/diagnose.py` | Read-only data checks D01–D72 as Spark SQL |
 | `work/baseline/make_subsets.py` | Builds first-N-months and first-N-days subsets of the history for the Pandas baseline |
+| `work/baseline/single_machine_windows.py` | The promotion event measures rewritten to fit the 2 GB laptop; checks every window against Spark |
+| `work/baseline/export_spark_windows.py` | Spark's window measures as CSV, for that check |
+| `work/jobs/run_pipeline.py` | The pipeline driver (`--full`, `--month`, `--stages`) |
+| `work/jobs/kloudkart/events.py`, `orders.py`, `corrections.py`, `promotions.py` | The four stages |
+| `work/jobs/kloudkart/tables.py` | Every table's DDL, added columns, partition target, write order, seeds |
+| `work/jobs/kloudkart/runlog.py` | Writes `lake.ops.run_log` |
+| `work/jobs/maintenance.py` | Table maintenance: tag, compact, expire, orphans |
+| `work/jobs/rollback.py` | List a table's snapshots; roll back to one |
+| `work/jobs/mid_lab_change.py` | Applies the mid-lab change request; proves it is metadata only |
+| `work/tests/month_vs_full.py`, `scripts/month_vs_full.sh` | Single-month vs full-rebuild test |
+| `work/tests/mid_lab_checks.py` | The four checks after the mid-lab change |
+| `work/tools/stage_report.py` | Stage and task summary of one application from the history server |
+| `work/tuning/` | Benchmarks and one-off checks used while tuning (each script's docstring says what it shows) |
+| `scripts/final_timings.sh` | The final timings for `runtime_report.md` |
+| `decisions/` | ADRs |
+| `runtime_report.md` | Measurement report |
+| `work/evidence/pipeline/` | Pipeline runs while building each stage |
+| `work/evidence/tuning/log.md` | Every tuning attempt, kept or not, with before/after and evidence files |
+| `work/evidence/tests/` | Month-vs-full test logs and the snapshot ids they compared |
+| `work/evidence/maintenance/README.md` | What maintenance did, before and after |
+| `work/evidence/mid_lab/README.md` | The mid-lab change: applied, checked, reverted to months |
+| `work/evidence/layout/` | Month vs day layout measurement |
+| `work/evidence/final/` | Final cold and warm timings |
+| `work/evidence/snapshot_tags.json` | Snapshots kept by tag (cited by evidence) |
 | `work/evidence/generation/` | Generator logs with timings (`dev.log`, `history.log`) |
 | `work/evidence/diagnosis/inventory_*.txt` | Inventory of the dev copy and the full history |
 | `work/evidence/diagnosis/checks_history.txt` | Checks D01–D48 on the full history |

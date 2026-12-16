@@ -43,8 +43,8 @@ No skew fix is in the code.
 
 - I am not adding a skew fix. None of the uneven stages comes from a hot key in a shuffle.
   The one-task month write is a cost of the month layout chosen in ADR-002, and both
-  runtime targets are met with it (full rebuild 18.2 min against 20; month reprocess median
-  160.9 s against 3 min). [Update the full-rebuild figure to the final median.]
+  runtime targets are met with it (full rebuild median 17.0 min against 20; month reprocess
+  median 146.9 s against 3 min; 3 warm runs each, `runtime_report.md`).
 - Two things stay open: stage 27's cause has to be confirmed from its task list, and the
   month write has to be re-measured at 3x, where one task writing a month is the first
   thing likely to break the month target.
@@ -116,14 +116,14 @@ No skew fix is in the code.
     sees are not affected.
 - **What this costs:**
   - In a month run, the events write is one task while 3 cores wait: 29.2 s for 2026-03,
-    about a fifth of the 160.9 s median month reprocess, and 39.1 s for 2026-02.
+    about a fifth of the 146.9 s median month reprocess, and 39.1 s for 2026-02.
   - Stage 27 cannot finish in less than its slowest task (36.6 s, against a median of
     0.4 s), and its cause is not confirmed.
   - Stage 30's spill (33,600 MiB in memory, 7,865 MiB to disk) is a separate memory
     question; see ADR-005. Its task spread is mild (maximum 1.6 times the median).
 - **What it costs the client if I am wrong:**
-  - Late answers, not wrong ones. The full rebuild has 1.8 min to spare (ADR-001), and the
-    month reprocess about 19 s. A slower stage, or a larger month like 2026-02, could push a
+  - Late answers, not wrong ones. The full rebuild has about 3 min to spare at the median
+    (ADR-001), and the month reprocess 33 s. A slower stage, or a larger month like 2026-02, could push a
     run past its target.
   - Without a fix in place, a slow run would need diagnosis on the day, while a budget
     figure waits.
@@ -141,7 +141,7 @@ No skew fix is in the code.
   - It does not clearly survive. If write time grows with rows (an estimate, not
     measured), the one-task month write goes from 29.2 s to about 88 s, and from 39.1 s to
     about 117 s. That is up to two thirds of the 3-min month target for the write alone.
-    ADR-001 already estimates the month reprocess at about 8 min at 3x.
+    ADR-001 already estimates the month reprocess at about 7 min at 3x.
   - Range distribution for a month run (Alternative B) is the first thing to measure then.
 - **A promotion with ten times the usual traffic:**
   - No shuffle is keyed by promotion or customer, so no single task takes the whole

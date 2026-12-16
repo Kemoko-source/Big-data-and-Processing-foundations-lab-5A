@@ -72,7 +72,7 @@ Measured:
   - It sorts rows across files, not only within them, which can help time-range pruning.
 - **Why rejected:**
   - The events write took 1,167.6 s against 870.9 s with hash, which is 296.7 s (34 %)
-    slower. The full rebuild has only 1.8 min to spare (ADR-001).
+    slower. The full rebuild has about 3 min to spare at the median (ADR-001).
   - It wrote 50 smaller files (median 30.9 MiB, smallest 0.4 MiB) against hash's 30
     (median 53 MiB).
   - Its bound sampling read the rows more than once (stages of 143 s and 108 s), and for a
