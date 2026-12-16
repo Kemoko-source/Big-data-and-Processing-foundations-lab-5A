@@ -1,0 +1,10 @@
+# run 20261216T071445Z-c5de5e: month 2026-03, data /home/jovyan/data/history, stages ['events', 'order_lines', 'corrections', 'promotions'], Spark 4.1.3, local[4], app local-1797405287605
+# stage events: 4,951,418 rows in scope = 4,951,418 curated + 0 quarantined, 71.6 s
+#   {"files_read": 38, "quarantine_by_reason": {}, "snapshot_events": 3332254383180145601, "snapshot_quarantine": 7924102663861179354, "warnings": {"arrived_more_than_7_days_late": 0}}
+# stage order_lines: 233,853 rows in scope = 233,853 curated + 0 quarantined, 29.6 s
+#   {"before_launch_lines": 2, "clock_fix_applied": 100932, "exports_read": ["2026-03-02", "2026-04-02", "2026-05-02"], "files_read": 3, "quarantine_by_reason": {}, "snapshot_order_lines": 8695825133009311382, "snapshot_quarantine": 8138565110851299919, "warnings": {"clock_fix_ambiguous": 0, "lines_of_20_plus_units_not_bulk_buyer": 0, "misfiled_export": 0}}
+# stage corrections: 1,886 rows in scope = 1,884 curated + 2 quarantined, 22.9 s
+#   {"applied_to_lines": 1884, "discount_change_ghs": "347582.51", "quarantine_by_reason": {"duplicate_correction": 2}, "snapshot_order_lines": 816706378660978924, "snapshot_order_lines_before_merge": 8695825133009311382, "snapshot_quarantine": 1039728796518305475}
+# stage promotions: 74 rows in scope = 74 curated + 0 quarantined, 10.4 s
+#   {"baseline": {"no_baseline": 2, "weak_2_windows": 2}, "comparison_windows_used": 277, "dropped": {"before_history": 9, "overlaps_promotion": 10}, "measured": "20 used windows re-measured (windows overlapping the month)", "provisional": 12, "snapshot_promotion_performance": 8633934446843648180, "windows": 370}
+# run 20261216T071445Z-c5de5e succeeded in 140.6 s

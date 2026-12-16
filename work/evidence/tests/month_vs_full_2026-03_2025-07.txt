@@ -1,0 +1,43 @@
+# 2026-12-16T07:36:28Z month_vs_full.sh 2026-03 2025-07
+# snapshots {'lake.curated.events': 1853104944742672369, 'lake.curated.order_lines': 417364274936514419, 'lake.curated.quarantine': 555359791488727858, 'lake.curated.promotion_windows': 7165392890012799159, 'lake.curated.promotion_performance': 9063794896129773493}
+# snapshots {'lake.curated.events': 1853104944742672369, 'lake.curated.order_lines': 417364274936514419, 'lake.curated.quarantine': 555359791488727858, 'lake.curated.promotion_windows': 7165392890012799159, 'lake.curated.promotion_performance': 9063794896129773493}
+# run 20261216T073703Z-58be00: month 2026-03, data /home/jovyan/data/history, stages ['events', 'order_lines', 'corrections', 'promotions'], Spark 4.1.3, local[4], app local-1797406625297
+# stage events: 4,951,418 rows in scope = 4,951,418 curated + 0 quarantined, 65.1 s
+#   {"files_read": 38, "quarantine_by_reason": {}, "snapshot_events": 6902259425943120472, "snapshot_quarantine": 2117713761913172260, "warnings": {"arrived_more_than_7_days_late": 0}}
+# stage order_lines: 233,853 rows in scope = 233,853 curated + 0 quarantined, 25.8 s
+#   {"before_launch_lines": 2, "clock_fix_applied": 100932, "exports_read": ["2026-03-02", "2026-04-02", "2026-05-02"], "files_read": 3, "quarantine_by_reason": {}, "snapshot_order_lines": 512064444485644387, "snapshot_quarantine": 2652832773135045561, "warnings": {"clock_fix_ambiguous": 0, "lines_of_20_plus_units_not_bulk_buyer": 0, "misfiled_export": 0}}
+# stage corrections: 1,886 rows in scope = 1,884 curated + 2 quarantined, 18.3 s
+#   {"applied_to_lines": 1884, "discount_change_ghs": "347582.51", "quarantine_by_reason": {"duplicate_correction": 2}, "snapshot_order_lines": 4992384247920822069, "snapshot_order_lines_before_merge": 512064444485644387, "snapshot_quarantine": 8499014335393329286}
+# stage promotions: 74 rows in scope = 74 curated + 0 quarantined, 9.9 s
+#   {"baseline": {"no_baseline": 2, "weak_2_windows": 2}, "comparison_windows_used": 277, "dropped": {"before_history": 9, "overlaps_promotion": 10}, "measured": "20 used windows re-measured (windows overlapping the month)", "provisional": 12, "snapshot_promotion_performance": 4749129116081420252, "windows": 370}
+# run 20261216T073703Z-58be00 succeeded in 125.1 s
+# month 2026-03 vs full rebuild snapshots {'lake.curated.events': 1853104944742672369, 'lake.curated.order_lines': 417364274936514419, 'lake.curated.quarantine': 555359791488727858, 'lake.curated.promotion_windows': 7165392890012799159, 'lake.curated.promotion_performance': 9063794896129773493}
+# PASS contents lake.curated.events: month run 4,951,418 rows, full rebuild 4,951,418 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.events: 2 data files added or removed, 0 of them outside month 2026-03
+# PASS contents lake.curated.order_lines: month run 233,853 rows, full rebuild 233,853 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.order_lines: 2 data files added or removed, 0 of them outside month 2026-03
+# PASS contents lake.curated.quarantine: month run 2 rows, full rebuild 2 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.quarantine: 2 data files added or removed, 0 of them outside month 2026-03
+# PASS contents lake.curated.promotion_windows (whole table): month run 370 rows, full rebuild 370 rows; only in month run 0, only in full rebuild 0
+# PASS contents lake.curated.promotion_performance (whole table): month run 74 rows, full rebuild 74 rows; only in month run 0, only in full rebuild 0
+# snapshots {'lake.curated.events': 6902259425943120472, 'lake.curated.order_lines': 4992384247920822069, 'lake.curated.quarantine': 8499014335393329286, 'lake.curated.promotion_windows': 1316624432809901764, 'lake.curated.promotion_performance': 4749129116081420252}
+# run 20261216T074107Z-7decad: month 2025-07, data /home/jovyan/data/history, stages ['events', 'order_lines', 'corrections', 'promotions'], Spark 4.1.3, local[4], app local-1797406869800
+# stage events: 3,908,530 rows in scope = 3,908,530 curated + 0 quarantined, 77.3 s
+#   {"files_read": 2412, "quarantine_by_reason": {}, "snapshot_events": 780991771867628337, "snapshot_quarantine": 298411479296159081, "warnings": {"arrived_more_than_7_days_late": 0}}
+# stage order_lines: 184,916 rows in scope = 184,916 curated + 0 quarantined, 22.7 s
+#   {"before_launch_lines": 19, "clock_fix_applied": 79397, "exports_read": ["2025-07-02", "2025-08-02", "2025-09-02"], "files_read": 3, "quarantine_by_reason": {}, "snapshot_order_lines": 6406375476580148878, "snapshot_quarantine": 131356596063240021, "warnings": {"clock_fix_ambiguous": 0, "lines_of_20_plus_units_not_bulk_buyer": 0, "misfiled_export": 0}}
+# stage corrections: 0 rows in scope = 0 curated + 0 quarantined, 10.5 s
+#   {"applied_to_lines": 0, "discount_change_ghs": "0", "quarantine_by_reason": {}, "snapshot_order_lines": 4983836972247474293, "snapshot_order_lines_before_merge": 6406375476580148878, "snapshot_quarantine": 384810301203145536}
+# stage promotions: 74 rows in scope = 74 curated + 0 quarantined, 8.2 s
+#   {"baseline": {"no_baseline": 2, "weak_2_windows": 2}, "comparison_windows_used": 277, "dropped": {"before_history": 9, "overlaps_promotion": 10}, "measured": "13 used windows re-measured (windows overlapping the month)", "provisional": 12, "snapshot_promotion_performance": 3356912222132909146, "windows": 370}
+# run 20261216T074107Z-7decad succeeded in 124.8 s
+# month 2025-07 vs full rebuild snapshots {'lake.curated.events': 1853104944742672369, 'lake.curated.order_lines': 417364274936514419, 'lake.curated.quarantine': 555359791488727858, 'lake.curated.promotion_windows': 7165392890012799159, 'lake.curated.promotion_performance': 9063794896129773493}
+# PASS contents lake.curated.events: month run 3,908,530 rows, full rebuild 3,908,530 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.events: 2 data files added or removed, 0 of them outside month 2025-07
+# PASS contents lake.curated.order_lines: month run 184,916 rows, full rebuild 184,916 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.order_lines: 2 data files added or removed, 0 of them outside month 2025-07
+# PASS contents lake.curated.quarantine: month run 0 rows, full rebuild 0 rows; only in month run 0, only in full rebuild 0
+# PASS isolation lake.curated.quarantine: 0 data files added or removed, 0 of them outside month 2025-07
+# PASS contents lake.curated.promotion_windows (whole table): month run 370 rows, full rebuild 370 rows; only in month run 0, only in full rebuild 0
+# PASS contents lake.curated.promotion_performance (whole table): month run 74 rows, full rebuild 74 rows; only in month run 0, only in full rebuild 0
+# overall: PASS

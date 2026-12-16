@@ -146,3 +146,47 @@ Where corrections and promotions spent their time (r3):
 
 Check: full rebuild, then `month_vs_full.sh 2026-03 2025-07`, now also comparing the two
 promotion tables (whole table, every column except run_id).
+
+### m1 results, month 2026-03
+
+| run | events | order_lines | corrections | promotions | total (s) |
+|---|---|---|---|---|---|
+| r1 | 76.8 | 44.2 | 21.8 | 10.5 | 160.9 |
+| r2 | 76.1 | 36.6 | 30.3 | 11.0 | 161.2 |
+| r3 | 71.6 | 29.6 | 22.9 | 10.4 | 140.6 |
+
+Median 160.9 s (m0: 197.0 s), under the 180 s target with about 19 s to spare. Corrections
+median 22.9 s (m0 46.4), promotions 10.5 s (m0 38.2): a March run re-measures 20 of the
+277 used windows (July: 13). Events and order_lines are unchanged code; their spread
+(order_lines 29.6 to 44.2 s) is run-to-run noise on the same input. r1 is the month run
+inside the first test log (below); r2, r3 in `m1_month_2026-03_r2.txt`, `_r3.txt`.
+
+The margin is thin for 3x volume: events (about 75 s) is now the largest part of a month run.
+
+### m1 checks
+
+First attempt, not valid as a month-vs-full test (kept as
+`work/evidence/tests/month_vs_full_2026-03_2025-07_run1_no_full_rebuild.txt`): the full
+rebuild was started without `--full`, so `run_pipeline.py` exited at argument parsing
+(exit 2) and the test compared against the tables left by the m0 month runs (old code).
+Result: every check PASSED except March's quarantine contents (2 rows each way).
+`m1_quarantine_diff_2026-03.txt` shows the only difference is the payload's `reason` key:
+`duplicate_correction` in the old rows, Finance's own text in the new ones. This is the
+bug fixed above, so it shows the fix working.
+Also in that log: the July month run reports 2,572 s for order_lines and 48,304 s for
+corrections. Most likely the laptop slept overnight (not confirmed; the run started 16:58 UTC on 15 Dec and
+finished the next morning). Those timings are not used.
+
+Second attempt: full rebuild (`m1_full.txt`), then `month_vs_full.sh 2026-03 2025-07`.
+Result: overall PASS, 16 of 16 checks (`work/evidence/tests/month_vs_full_2026-03_2025-07.txt`):
+for both months, events, order_lines and quarantine have the same rows as the full rebuild
+and changed files only in that month; both promotion tables are identical to the full
+rebuild's, every column except run_id.
+
+Full rebuild with the m1 code (`m1_full.txt`, single run): 1,089.4 s (18.2 min) = events
+913.4 + order_lines 104.3 + corrections 27.8 + promotions 37.5. Under the 20-minute target
+by 1.8 min; events took 913.4 s against 870.9 s in attempt 6 with unchanged events code,
+so run-to-run spread on the full rebuild is at least 40 s. Not enough margin for 3x volume.
+
+Month runs inside that test: 2026-03 125.1 s, 2025-07 124.8 s (each straight after the
+full rebuild or another month run; single runs, not in the median above).
