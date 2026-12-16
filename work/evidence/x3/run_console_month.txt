@@ -1,0 +1,10 @@
+# month_2026-03_x3: started 2026-12-16T16:05:45Z, run_pipeline.py --month 2026-03 (warehouse_x3)
+# limits: memory.max=6442450944 cpu.max=400000 100000 nproc=8
+# run 20261216T160607Z-f51d17: month 2026-03, data /home/jovyan/data/history_x3, stages ['events', 'order_lines', 'corrections', 'promotions'], Spark 4.1.3, local[4], app local-1797437171967
+# stage events: 14,859,974 rows in scope = 14,859,974 curated + 0 quarantined, 209.2 s
+# stage order_lines: 703,065 rows in scope = 703,065 curated + 0 quarantined, 68.9 s
+# stage corrections: 5,651 rows in scope = 5,649 curated + 2 quarantined, 38.0 s
+# stage promotions: 74 rows in scope = 74 curated + 0 quarantined, 23.9 s
+# run 20261216T160607Z-f51d17 succeeded in 352.5 s
+# month_2026-03_x3: ended 2026-12-16T16:12:23Z
+# 3x runs done 2026-12-16T16:12:23Z

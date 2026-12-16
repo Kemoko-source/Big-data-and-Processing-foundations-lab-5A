@@ -112,17 +112,28 @@ Table properties set by the pipeline (Iceberg, not Spark settings; ADR-002):
     be re-run. That delays the answer rather than corrupting it.
 - **What would make me revisit this:**
   - Any exit 137 in the Spark container (`oom_kill 0` since 14 Dec).
-  - A full rebuild over 20 min with spill growing, or a measured 3x run.
+  - A full rebuild over 2 hours (ADR-001's proposed target at 3x; Nana to agree) with
+    spill growing.
   - A Spark upgrade that changes the defaults these values are compared against.
 
 ## What this survives
 
 - **3x volume:**
-  - Spill would grow. If it grows with rows, stage 30 would spill about 23,600 MiB to disk
-    (estimate, not measured). That costs time, and ADR-001 already estimates the 3x full
-    rebuild at about 51 min.
-  - Driver memory is a limited lever here: the container is fixed at 6 GB, so 5g is the
-    most there is to try, and it risks exit 137. A measured 3x run decides it.
+  - Measured at 3x (one run, 16 Dec): my spill estimate held. The events sort and write
+    (stage 33 at 3x; stage 30 today) spilled 23,686 MiB to disk against my estimate of
+    about 23,600 MiB, and 102,560 MiB in memory (`work/evidence/x3/full_x3_stages.txt`).
+  - The time did not follow the spill: the full rebuild took 94.1 min, not the about 51 min
+    estimated. Each task in that stage ran about 2.5x slower than today's (median 105.7 s
+    against 41.5 s) with the container at its 6 GiB limit. Per-task spill is the same at
+    1x and 3x (1,120 against 1,152 MiB in memory, 262 against 266 MiB to disk), so this
+    points at the operating system having little file cache left for spill and shuffle
+    files, and more of that work going to disk (an inference, not proven).
+  - What the 3x run decided about driver memory: 4g stays. Nothing was killed (`oom_kill
+    0`), but the container was already at its limit (about 4.0 GiB process memory, 1.9 GiB
+    reclaimable cache), so 5g risks exit 137 for a gain the evidence does not show, and a
+    bigger driver would take away even more of the file cache the inference above points
+    at. The 3x answer is proposed targets for Nana with a cluster as the fallback, not a
+    larger driver (ADR-001).
 - **A drill that kills the job:**
   - These settings do not make recovery possible; the pipeline's atomic commits do. A
     stopped write leaves the previous snapshot, and rerunning the same command recovers.

@@ -95,7 +95,7 @@ the container's memory counters. A run that finishes also writes `<label>.csv`.
 | Runbook | `runbooks/recovery.md` (written 16 Dec, before the first drill) |
 | Post-mortems | `postmortems/` (one per drill, after each drill) |
 | Improvement: promotion scorecard | `improvement.md`; `work/jobs/scorecard.py` writes `lake.curated.promotion_scorecard` and `work/evidence/scorecard/promotion_scorecard.md` |
-| Memo to Nana | `client_memo.md` (to come) |
+| Memo to Nana | `client_memo.md` |
 
 Reading order: the memo for the answer; `data_findings.md` for what is wrong in the exports;
 the ADRs (ADR-001 Spark or not, ADR-002 table layout, ADR-003 duplicates and corrections,
@@ -155,6 +155,8 @@ them. Orphan clean-up refuses windows under 24 h.
 
 ```bash
 ./scripts/final_timings.sh                              # 1 cold + 3 warm full rebuilds, 3 warm month runs
+./scripts/dc.sh exec -T spark python /home/jovyan/work/tools/generate_x3.py /home/jovyan/data/history_x3   # the 3x history (about 16 min)
+./scripts/x3_run.sh [all|month]                         # 3x full rebuild + month run, in a separate warehouse_x3
 python work/tools/stage_report.py <app-id>              # stages, tasks, shuffle, spill, skew from the history server
 ./scripts/submit.sh tuning/layout_experiment.py         # order_lines by month vs by day, Adwoa's queries
 ./scripts/submit.sh tuning/compression_experiment.py > work/evidence/layout/compression.txt   # zstd, snappy, gzip, none
@@ -200,6 +202,7 @@ The history server: `./scripts/dc.sh --profile history up -d spark-history`, the
 | `work/tools/stage_report.py` | Stage and task summary of one application from the history server |
 | `work/tuning/` | Benchmarks and one-off checks used while tuning (each script's docstring says what it shows) |
 | `scripts/final_timings.sh` | The final timings for `runtime_report.md` |
+| `work/tools/generate_x3.py`, `scripts/x3_run.sh` | The 3x history (the shipped generator at scale 3.0) and the 3x timing runs, in a separate warehouse |
 | `decisions/` | ADRs |
 | `runtime_report.md` | Measurement report |
 | `work/evidence/pipeline/` | Pipeline runs while building each stage |
@@ -209,6 +212,7 @@ The history server: `./scripts/dc.sh --profile history up -d spark-history`, the
 | `work/evidence/mid_lab/README.md` | The mid-lab change: applied, checked, reverted to months |
 | `work/evidence/layout/` | Month vs day layout and compression codec measurements |
 | `work/evidence/final/` | Final cold and warm timings |
+| `work/evidence/x3/` | The 3x generation log, run logs and stage reports |
 | `work/evidence/drills/` | Stop rehearsals before the drills |
 | `work/evidence/scorecard/` | The scorecard page and its run log |
 | `improvement.md` | The improvement: what it fixes, how it was checked, time taken |

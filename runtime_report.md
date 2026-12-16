@@ -7,7 +7,8 @@
 - Full rebuild of the curated history from the exports: **under 20 minutes**.
 - One month reprocessed: **under 3 minutes**, touching no other month, with the same result
   as the same month from a full rebuild.
-- Both measured, not estimated, today and with the question of three times today's volume.
+- Both measured, not estimated, today (median of 3 warm runs plus a cold run) and at three
+  times today's volume (one run each, see "At 3x volume").
 
 ## Method
 
@@ -32,6 +33,14 @@
 - **Reproduce:** `./scripts/final_timings.sh` (cold, 3 warm full, 3 warm month runs) →
   `work/evidence/final/`. Pandas: `./scripts/baseline.sh …` and
   `work/baseline/single_machine_windows.py` (commands in `work/evidence/baseline/summary.md`).
+- **3x runs:** same container, limits and code. The 3x history comes from the shipped
+  generator, unmodified, called at scale 3.0 by `work/tools/generate_x3.py` (the generator's
+  own command line stops at 2.0); scale multiplies daily orders, so events and order lines
+  triple and customers, products and promotions stay the same. Written to its own folder
+  (`history_x3` in the data volume, 6.10 GB, 9,317 Parquet files, 978 s to generate). The
+  runs write to a separate warehouse
+  (`--conf spark.sql.catalog.lake.warehouse=…/warehouse_x3`, the only setting changed), so
+  the curated tables were not touched. Reproduce: `./scripts/x3_run.sh` → `work/evidence/x3/`.
 
 ## Results
 
@@ -63,6 +72,41 @@ Cold against warm: the cold run (1,057.3 s) falls inside the warm range (982.4 t
 mostly CPU work (parsing, deduplicating, sorting, zstd compression), is 84 % of the
 warm median.
 
+### At 3x volume
+
+One run each, 16 Dec 2026, full rebuild 14:24 to 15:58 UTC, then month 2026-03 16:06 to
+16:12 UTC; nothing else ran in the Spark container. Files in `work/evidence/x3/`. The full
+rebuild's console capture stops after its first lines (the local session holding it was
+closed while the job ran on), so its time is taken from `lake.ops.run_log` in the 3x
+warehouse: first stage started 14:24:36.3, last stage committed 15:58:43.5
+(`work/evidence/x3/full_x3_run_log.txt`). That span is within a second of the pipeline's
+own clock: for the 3x month run it gives 352.2 s against the printed 352.5 s.
+
+| Scenario | Today (median) | 3x (1 run) | Growth | Target met at 3x? |
+|---|---|---|---|---|
+| Full rebuild, all stages | 1,022.9 s = 17.0 min | 5,647.3 s = 94.1 min | 5.5x | no (< 20 min): over by 74.1 min |
+| One month (2026-03), all stages | 146.9 s | 352.5 s = 5.9 min | 2.4x | no (< 3 min): over by 172.5 s |
+
+| Stage | Full rebuild: today (median) → 3x | One month (2026-03): today (median) → 3x |
+|---|---|---|
+| events | 856.5 s → 4,939.5 s (5.8x) | 72.6 s → 209.2 s (2.9x) |
+| order_lines | 87.4 s → 423.2 s (4.8x) | 32.2 s → 68.9 s (2.1x) |
+| corrections | 26.2 s → 100.9 s (3.9x) | 20.8 s → 38.0 s (1.8x) |
+| promotions | 35.4 s → 178.1 s (5.0x) | 12.4 s → 23.9 s (1.9x) |
+
+Both 3x runs reconciled: full rebuild 323,905,752 events = 322,615,406 curated + 1,290,346
+quarantined; 15,928,907 order lines = 15,267,386 + 661,521; 5,656 corrections = 5,649 + 7;
+74 promotions. Month 2026-03: 14,859,974 events, 703,065 order lines, 5,651 corrections in
+scope (5,649 applied, 2 quarantined), 74 promotions. Events are 3.00x today's count in both.
+
+Memory: no process was killed (container `memory.events` at 16:21 UTC: `oom_kill 0` since
+the container started two days earlier, so across every run). During the full rebuild, at
+15:39 UTC, the container was at its 6 GiB limit (`memory.current` 6,442,180,608 bytes:
+4,295,548,928 process memory and 2,001,633,280 file cache, which the kernel can reclaim).
+The full rebuild's events sort and write spilled 23,686 MiB to disk, about 3x the
+7,865 MiB at today's volume (attempt 6), and took 2,332.0 s against 311 s (Spark UI evidence
+below).
+
 ### The single-machine alternative
 
 | Run | Data | Result | Time | Peak memory |
@@ -80,7 +124,8 @@ It does not re-implement order lines (clock fix, superseded exports, corrections
 
 ### Spark UI evidence
 
-From the history server (`work/tools/stage_report.py`); stage files in `work/evidence/tuning/`.
+From the history server (`work/tools/stage_report.py`); stage files in `work/evidence/tuning/`
+and, for the 3x runs, `work/evidence/x3/`.
 
 | Run | Stage | Tasks | Task time min / median / max | Shuffle / spill | What it is |
 |---|---|---|---|---|---|
@@ -90,6 +135,9 @@ From the history server (`work/tools/stage_report.py`); stage files in `work/evi
 | Month 2026-03 before the month-run work (`m0_month_2026-03_r3_stages.txt`) | 21 | 1 | 29.2 s | 433 MiB shuffle read | events month write: one task (ADR-004) |
 | same | 82, 83 and 157, 158 | 8 each | | 111 + 20 MiB shuffle written, twice | corrections reading all order lines, twice |
 | same | 200 | 110 | 0.4 / 0.9 / 3.8 s | | promotions scanning all 108 M events |
+| Full rebuild at 3x (`x3/full_x3_stages.txt`) | 33 | 89 | 36.6 / 105.7 / 175.6 s | spill 102,560 MiB memory, 23,686 MiB disk | events final sort and write, the longest stage (2,332.0 s) |
+| same | 30 | 337 | 0.1 / 3.3 / 95.8 s | 27,596 MiB shuffle write | events read and classify (1,130.0 s) |
+| Month 2026-03 at 3x (`x3/month_2026-03_x3_stages.txt`) | 21 | 4 | 73.1 / 85.4 / 87.2 s | 1,316 MiB shuffle read; spill 4,800 MiB memory, 1,153 MiB disk | events month write (87.3 s) |
 
 ## Before / after
 
@@ -150,12 +198,13 @@ warm full rebuilds, so one run would not show it.
   cold 1,057.3 s (17.6 min).
 - One month under 3 min: yes. Median 146.9 s, worst 147.3 s (2026-03).
 - One month equals the full rebuild and touches no other month: yes (16 of 16 checks).
-- At 3x: not measured for Spark. The events stage is 856.5 s of the 1,022.9 s median, so
-  it decides the answer. If time grows with rows (estimate, not measured), the full rebuild
-  would take about 51 min and a month about 7 min, missing both targets; the one-task month
-  write alone would go from 29.2 s to about 88 s (ADR-004). The single-machine rewrite
-  matched Spark at simulated 3x but peaked at 1.89 of 2.00 GiB, without a tripled read.
-  Not settled: the 3x decision waits for a measured 3x run (ADR-001).
+- At 3x (one run each): no for both. Full rebuild 5,647.3 s (94.1 min, 5.5x today's
+  median); one month 352.5 s (5.9 min, 2.4x). The straight-line estimate (about 51 min and
+  about 7 min) was too low for the full rebuild and too high for the month. The events
+  stage is 4,939.5 s of the full rebuild; its sort and write spilled 23,686 MiB to disk.
+  The month's events write took 87.3 s (estimated about 88 s, ADR-004). The single-machine
+  rewrite matched Spark at simulated 3x but peaked at 1.89 of 2.00 GiB, without a tripled
+  read.
 
 ## Conclusions
 
@@ -172,9 +221,15 @@ Condensed from the decisions in ADR-001, ADR-004 and ADR-005.
 - **Margins:** about 3 min on the full rebuild at the median (2.1 min in the worst run) and
   33 s on a month run. For Nana, a miss means a late answer, not a wrong one: every stage
   commits atomically and a re-run recovers (rehearsed 16 Dec, `work/evidence/drills/`).
-- **At 3x: not settled.** Both paths are estimated to miss (Spark about 51 min and 7 min;
-  the rewrite at 94.5 % of its memory). A measured 3x run decides between more cores, a
-  cluster or relaxed targets, before orders pass 8,000 a day.
+- **At 3x: one machine, with relaxed targets proposed to Nana.** Measured (one run each):
+  full rebuild 94.1 min, month 5.9 min, both over target. No single fix gets a 3x month
+  under 3 min: the other three stages alone take 130.8 s, and the run would take about 265 s
+  with the events write at zero. Proposed: under 2 hours for a full rebuild (the recovery
+  path) and under 7 min for a 3x month (it runs about once a month, so a few more minutes
+  cost Adwoa a short wait; the figure is the measured 352.5 s plus today's run spread grown
+  2.4x, to be confirmed by a median of 3 runs); both are Nana's to agree. More cores were
+  not tried (pinned at 4; more tasks would share the same 6 GiB). If Nana keeps 3 min at 3x,
+  a cluster is run and priced before orders pass 8,000 a day (ADR-001).
 
 ## Caveats
 
@@ -183,7 +238,14 @@ Condensed from the decisions in ADR-001, ADR-004 and ADR-005.
   (122.9 to 147.3 s), so a tuning difference smaller than that is not shown.
 - The month figure is for 2026-03 only; 2026-02 has a larger events write (39.1 s against
   29.2 s, ADR-004) and was not timed in the final runs. No cold month run.
-- The 3x single-machine run triples memory, not reading; Spark at 3x was not run.
+- The 3x single-machine run triples memory, not reading.
+- Spark at 3x: one full rebuild and one month run, not a median; they cannot show a
+  difference smaller than today's run-to-run spread (91.7 s full, 24.4 s month). The full
+  rebuild was the first read of the 3x data after it was written, neither the cold nor the
+  warm state of the final runs. Its time comes from the run log, not the console (Results).
+- The 3x history is the shipped generator at scale 3.0, called past its 2.0 limit: tripled
+  orders from the same 300,000 customers and the same products and promotions, not a forecast
+  of how Kloud Kart's data will grow.
 - The single-machine job covers the event measures only, not order lines.
 - One cold run only; the cold state is the Docker VM's page cache dropped, not a reboot (the
   Windows host cache is not involved: data and lake are Docker volumes inside the VM).

@@ -1,0 +1,279 @@
+app local-1797437171967: 371.2 s, Spark 4.1.3
+
+job  secs  stages  description
+  0    5.9  0            append at NativeMethodAccessorImpl.java:0
+  1    2.4  1            parquet at NativeMethodAccessorImpl.java:0
+  2    0.8  2            collect at /home/jovyan/work/jobs/kloudkart/events.py:109
+  3    0.1  3            collect at /home/jovyan/work/jobs/kloudkart/events.py:109
+  4    0.1  4            collect at /home/jovyan/work/jobs/kloudkart/events.py:115
+  5    7.8  5            collect at /home/jovyan/work/jobs/kloudkart/events.py:115
+  6   19.1  6            $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+  7   10.4  7,8          count at NativeMethodAccessorImpl.java:0
+  8    2.0  9,10         $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+  9    0.1  11,12,13     $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 10    3.0  14           first at /home/jovyan/work/jobs/kloudkart/events.py:229
+ 11    0.0  16,15        first at /home/jovyan/work/jobs/kloudkart/events.py:229
+ 12    0.1  17           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 13    0.2  18           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 14   51.3  19           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 15   87.3  20,21        overwrite at NativeMethodAccessorImpl.java:0
+ 16    0.2  22           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 17    0.2  23           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 18    8.8  24           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 19    0.0  25,26        overwrite at NativeMethodAccessorImpl.java:0
+ 20    0.1  27           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 21    0.0  28,29        $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 22    0.1  30           first at /home/jovyan/work/jobs/kloudkart/tables.py:287
+ 23    0.0  31           first at /home/jovyan/work/jobs/kloudkart/tables.py:287
+ 24    0.3  32           append at NativeMethodAccessorImpl.java:0
+ 25    0.1  33           append at NativeMethodAccessorImpl.java:0
+ 26    6.8  34           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 27   12.5  35           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 28   21.2  36,37,38     count at NativeMethodAccessorImpl.java:0
+ 29    1.6  39,40,41     $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 30    0.0  42,43,44,45  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 31    0.1  46           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 32    0.1  47           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 33    9.4  48,49,50     $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 34    5.9  51,52,53,54  overwrite at NativeMethodAccessorImpl.java:0
+ 35    0.1  55           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 36    0.0  56           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 37    6.8  57,58,59     $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 38    0.0  60,61,62,63  overwrite at NativeMethodAccessorImpl.java:0
+ 39    0.6  64           first at /home/jovyan/work/jobs/kloudkart/orders.py:249
+ 40    0.0  65,66        first at /home/jovyan/work/jobs/kloudkart/orders.py:249
+ 41    1.3  67           $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 42    3.8  68,69,70     $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 43    0.1  71,72,73,74  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 44    0.4  75,76,77,78,79 $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 45    0.1  80,81,82,83,84,85 $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 46    0.0  86           first at /home/jovyan/work/jobs/kloudkart/tables.py:287
+ 47    0.0  87           first at /home/jovyan/work/jobs/kloudkart/tables.py:287
+ 48    0.2  88           append at NativeMethodAccessorImpl.java:0
+ 49    0.0  89           append at NativeMethodAccessorImpl.java:0
+ 50    1.1  90           collect at /home/jovyan/work/jobs/kloudkart/corrections.py:179
+ 51    2.0  91           collect at /home/jovyan/work/jobs/kloudkart/corrections.py:179
+ 52    0.1  92           collect at /home/jovyan/work/jobs/kloudkart/corrections.py:179
+ 53    0.1  93           collect at /home/jovyan/work/jobs/kloudkart/corrections.py:83
+ 54    1.9  94           collect at /home/jovyan/work/jobs/kloudkart/corrections.py:83
+ 55    1.4  95           collect at /home/jovyan/work/jobs/kloudkart/corrections.py:83
+ 56    1.4  96,97,98     collect at /home/jovyan/work/jobs/kloudkart/corrections.py:83
+ 57    4.7  99,100,101,102,103 collect at /home/jovyan/work/jobs/kloudkart/corrections.py:83
+ 58    0.1  104,105,106,107,108 collect at /home/jovyan/work/jobs/kloudkart/corrections.py:83
+ 59    0.0  112,113,109,110,111 collect at /home/jovyan/work/jobs/kloudkart/corrections.py:83
+ 60    0.2  114,115,116,117,118 collect at /home/jovyan/work/jobs/kloudkart/corrections.py:83
+ 61    0.9  119,120,121,122,123 collect at /home/jovyan/work/jobs/kloudkart/corrections.py:83
+ 62    0.7  128,124,125,126,127 collect at /home/jovyan/work/jobs/kloudkart/corrections.py:83
+ 63    1.6  129,130,131,132,133 $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 64    0.0  134,135,136,137,138,139 $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 65    1.2  144,140,141,142,143 collect at /home/jovyan/work/jobs/kloudkart/corrections.py:101
+ 66    0.3  145          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 67    0.0  146,147      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 68    2.0  148,149,150,151,152 collect at /home/jovyan/work/jobs/kloudkart/corrections.py:111
+ 69    0.0  153          first at /home/jovyan/work/jobs/kloudkart/tables.py:287
+ 70    0.3  154          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 71    1.8  155          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 72    0.7  156          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 73    0.1  157,158      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 74    0.0  160,159      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 75    0.6  161,162      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 76    0.1  163,164,165  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 77    3.0  166          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 78    3.5  167,168      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 79    5.8  169,170,171  sql at NativeMethodAccessorImpl.java:0
+ 80    0.0  172          first at /home/jovyan/work/jobs/kloudkart/tables.py:287
+ 81    0.1  173          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 82    0.0  174,175      overwrite at NativeMethodAccessorImpl.java:0
+ 83    0.2  176          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 84    0.0  177,178      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 85    0.1  179          first at /home/jovyan/work/jobs/kloudkart/corrections.py:141
+ 86    0.0  180,181      first at /home/jovyan/work/jobs/kloudkart/corrections.py:141
+ 87    0.1  182          collect at /home/jovyan/work/jobs/kloudkart/corrections.py:142
+ 88    0.0  183,184      collect at /home/jovyan/work/jobs/kloudkart/corrections.py:142
+ 89    0.0  185          first at /home/jovyan/work/jobs/kloudkart/tables.py:287
+ 90    0.1  186          append at NativeMethodAccessorImpl.java:0
+ 91    0.1  187          append at NativeMethodAccessorImpl.java:0
+ 92    0.1  188          collect at /home/jovyan/work/jobs/kloudkart/promotions.py:117
+ 93    0.0  189          collect at /home/jovyan/work/jobs/kloudkart/promotions.py:122
+ 94    0.1  190          collect at /home/jovyan/work/jobs/kloudkart/promotions.py:129
+ 95    0.5  191          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 96    0.1  192,193      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 97    0.0  194,195,196  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 98    0.4  197          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+ 99    0.1  198,199      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+100    0.0  200,201,202  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+101    0.1  203          first at /home/jovyan/work/jobs/kloudkart/promotions.py:141
+102    0.0  204,205      first at /home/jovyan/work/jobs/kloudkart/promotions.py:141
+103    0.1  206          count at NativeMethodAccessorImpl.java:0
+104    0.0  207          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+105    0.0  208,209      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+106    0.2  210          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+107    0.1  211          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+108    0.1  212          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+109   12.1  213          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+110   13.4  214          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+111    0.0  215,216      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+112    0.6  217,218      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+113    0.1  219,220,221  $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+114    0.2  222,223      overwrite at NativeMethodAccessorImpl.java:0
+115    0.2  224          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+116    0.4  225          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+117    0.4  226          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+118    0.2  227,228      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+119    0.2  229,230      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+120    0.2  231          overwrite at NativeMethodAccessorImpl.java:0
+121    0.0  232          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+122    0.0  233,234      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+123    0.0  235          first at /home/jovyan/work/jobs/kloudkart/promotions.py:202
+124    0.0  236,237      first at /home/jovyan/work/jobs/kloudkart/promotions.py:202
+125    0.0  238          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+126    0.0  240,239      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+127    0.0  241          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+128    0.0  242,243      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+129    0.0  244          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+130    0.0  245,246      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+131    0.1  247          $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+132    0.0  248,249      $anonfun$withThreadLocalCaptured$2 at CompletableFuture.java:1768
+133    0.1  250          collect at /home/jovyan/work/jobs/kloudkart/promotions.py:221
+134    0.0  251,252      collect at /home/jovyan/work/jobs/kloudkart/promotions.py:221
+135    0.0  253          first at /home/jovyan/work/jobs/kloudkart/tables.py:287
+136    0.1  254          append at NativeMethodAccessorImpl.java:0
+
+stage   secs tasks  input_MiB shufR_MiB shufW_MiB spillMem_MiB spillDisk_MiB task_s(min/med/max)  name
+    0    5.9     4          0         0         0            0             0    4.3/4.3/5.3  append at NativeMethodAccessorImpl.java:
+    1    2.4    38          0         0         0            0             0    0.0/0.0/0.1  parquet at NativeMethodAccessorImpl.java
+    2    0.8     1          0         0         0            0             0    0.7/0.7/0.7  collect at /home/jovyan/work/jobs/kloudk
+    3    0.1     1          0         0         0            0             0    0.0/0.0/0.0  collect at /home/jovyan/work/jobs/kloudk
+    4    0.1     1          0         0         0            0             0    0.1/0.1/0.1  collect at /home/jovyan/work/jobs/kloudk
+    5    7.8     5          0         0         0            0             0    0.4/7.2/7.6  collect at /home/jovyan/work/jobs/kloudk
+    6   19.1     5          0         0       161            0             0    1.5/17.6/19.1  $anonfun$withThreadLocalCaptured$2 at Co
+    8   10.3   200          0       161         0            0             0    0.1/0.2/0.8  count at NativeMethodAccessorImpl.java:0
+   10    1.9   200          0         0         0            0             0    0.0/0.0/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+   13    0.1     1          0         0         0            0             0    0.1/0.1/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+   14    3.0     5          0         0         0            0             0    0.1/2.9/2.9  first at /home/jovyan/work/jobs/kloudkar
+   16    0.0     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+   17    0.1     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+   18    0.2     1          0         0         0            0             0    0.2/0.2/0.2  $anonfun$withThreadLocalCaptured$2 at Co
+   19   51.3     5          0         0     1,316            0             0    4.1/45.3/51.3  $anonfun$withThreadLocalCaptured$2 at Co
+   21   87.3     4          0     1,316         0        4,800         1,153   73.1/85.4/87.2  overwrite at NativeMethodAccessorImpl.ja
+   22    0.1     1          0         0         0            0             0    0.1/0.1/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+   23    0.2     1          0         0         0            0             0    0.1/0.1/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+   24    8.8     5          0         0         0            0             0    0.7/7.8/8.8  $anonfun$withThreadLocalCaptured$2 at Co
+   26    0.0     1          0         0         0            0             0    0.0/0.0/0.0  overwrite at NativeMethodAccessorImpl.ja
+   27    0.1     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+   29    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+   30    0.1     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+   31    0.0     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+   32    0.3     4          0         0         0            0             0    0.2/0.3/0.3  append at NativeMethodAccessorImpl.java:
+   33    0.1     4          0         0         0            0             0    0.0/0.0/0.0  append at NativeMethodAccessorImpl.java:
+   34    6.8    38          5         0         7            0             0    0.0/0.4/2.4  $anonfun$withThreadLocalCaptured$2 at Co
+   35   12.5     4          0         0        83            0             0    0.0/6.2/6.3  $anonfun$withThreadLocalCaptured$2 at Co
+   38   21.2   200          0        89         0            0             0    0.2/0.3/2.1  count at NativeMethodAccessorImpl.java:0
+   41    1.6   200        129         0         0            0             0    0.0/0.0/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+   45    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+   46    0.1     1          0         0         0            0             0    0.1/0.1/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+   47    0.1     1          0         0         0            0             0    0.1/0.1/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+   50    9.4   200        129         0        44            0             0    0.1/0.1/0.6  $anonfun$withThreadLocalCaptured$2 at Co
+   54    5.9     1          0        44         0            0             0    5.9/5.9/5.9  overwrite at NativeMethodAccessorImpl.ja
+   55    0.1     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+   56    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+   59    6.8   200        129         0         0            0             0    0.0/0.1/0.3  $anonfun$withThreadLocalCaptured$2 at Co
+   63    0.0     1          0         0         0            0             0    0.0/0.0/0.0  overwrite at NativeMethodAccessorImpl.ja
+   64    0.6     1          0         0         0            0             0    0.5/0.5/0.5  first at /home/jovyan/work/jobs/kloudkar
+   66    0.0     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+   67    1.3     1          0         0         0            0             0    0.7/0.7/0.7  $anonfun$withThreadLocalCaptured$2 at Co
+   70    3.8   200        129         0         0            0             0    0.0/0.0/0.2  $anonfun$withThreadLocalCaptured$2 at Co
+   74    0.1     1          0         0         0            0             0    0.1/0.1/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+   79    0.4     1          0         0         0            0             0    0.4/0.4/0.4  $anonfun$withThreadLocalCaptured$2 at Co
+   85    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+   86    0.0     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+   87    0.0     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+   88    0.2     4          0         0         0            0             0    0.2/0.2/0.2  append at NativeMethodAccessorImpl.java:
+   89    0.0     4          0         0         0            0             0    0.0/0.0/0.0  append at NativeMethodAccessorImpl.java:
+   90    1.1     1          0         0         0            0             0    1.0/1.0/1.0  collect at /home/jovyan/work/jobs/kloudk
+   91    2.0     1          0         0         6            0             0    2.0/2.0/2.0  collect at /home/jovyan/work/jobs/kloudk
+   92    0.1     1          0         0         0            0             0    0.0/0.0/0.0  collect at /home/jovyan/work/jobs/kloudk
+   93    0.1     1          0         0         0            0             0    0.1/0.1/0.1  collect at /home/jovyan/work/jobs/kloudk
+   94    1.9     1          0         0        16            0             0    1.9/1.9/1.9  collect at /home/jovyan/work/jobs/kloudk
+   95    1.4     1          0         0         3            0             0    1.4/1.4/1.4  collect at /home/jovyan/work/jobs/kloudk
+   98    1.4     4          0        16         0            0             0    1.3/1.4/1.4  collect at /home/jovyan/work/jobs/kloudk
+  103    4.7   200          0         3         0            0             0    0.0/0.1/0.3  collect at /home/jovyan/work/jobs/kloudk
+  108    0.1     1          0         0         0            0             0    0.1/0.1/0.1  collect at /home/jovyan/work/jobs/kloudk
+  113    0.0     4          0         0         0            0             0    0.0/0.0/0.0  collect at /home/jovyan/work/jobs/kloudk
+  118    0.2    20          0         0         0            0             0    0.0/0.0/0.0  collect at /home/jovyan/work/jobs/kloudk
+  123    0.9   100          0         0         0            0             0    0.0/0.0/0.1  collect at /home/jovyan/work/jobs/kloudk
+  128    0.7    75          0         0         0            0             0    0.0/0.0/0.1  collect at /home/jovyan/work/jobs/kloudk
+  133    1.6   200          1         0         0            0             0    0.0/0.0/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+  139    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  144    1.2   200          1         0         0            0             0    0.0/0.0/0.0  collect at /home/jovyan/work/jobs/kloudk
+  145    0.3     4          0         0         0            0             0    0.1/0.3/0.3  $anonfun$withThreadLocalCaptured$2 at Co
+  147    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  152    2.0   200          1         0         0            0             0    0.0/0.0/0.1  collect at /home/jovyan/work/jobs/kloudk
+  153    0.0     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+  154    0.3     4          0         0         0            0             0    0.2/0.3/0.3  $anonfun$withThreadLocalCaptured$2 at Co
+  155    1.8     1          0         0         7            0             0    1.6/1.6/1.6  $anonfun$withThreadLocalCaptured$2 at Co
+  156    0.7     4          0         0         0            0             0    0.1/0.3/0.3  $anonfun$withThreadLocalCaptured$2 at Co
+  158    0.1     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  160    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  162    0.6     4          0         7         0            0             0    0.5/0.6/0.6  $anonfun$withThreadLocalCaptured$2 at Co
+  165    0.1     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  166    3.0     1          0         0        60            0             0    3.0/3.0/3.0  $anonfun$withThreadLocalCaptured$2 at Co
+  168    3.5     4          0        60        56            0             0    3.3/3.5/3.5  $anonfun$withThreadLocalCaptured$2 at Co
+  171    5.8     1          0        56         0            0             0    5.7/5.7/5.7  sql at NativeMethodAccessorImpl.java:0
+  172    0.0     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+  173    0.1     4          0         0         0            0             0    0.1/0.1/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+  175    0.0     1          0         0         0            0             0    0.0/0.0/0.0  overwrite at NativeMethodAccessorImpl.ja
+  176    0.2     1          0         0         0            0             0    0.2/0.2/0.2  $anonfun$withThreadLocalCaptured$2 at Co
+  178    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  179    0.1     1          0         0         0            0             0    0.1/0.1/0.1  first at /home/jovyan/work/jobs/kloudkar
+  181    0.0     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+  182    0.1     1          0         0         0            0             0    0.1/0.1/0.1  collect at /home/jovyan/work/jobs/kloudk
+  184    0.0     1          0         0         0            0             0    0.0/0.0/0.0  collect at /home/jovyan/work/jobs/kloudk
+  185    0.0     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+  186    0.1     4          0         0         0            0             0    0.1/0.1/0.1  append at NativeMethodAccessorImpl.java:
+  187    0.1     4          0         0         0            0             0    0.1/0.1/0.1  append at NativeMethodAccessorImpl.java:
+  188    0.1     1          0         0         0            0             0    0.1/0.1/0.1  collect at /home/jovyan/work/jobs/kloudk
+  189    0.0     1          0         0         0            0             0    0.0/0.0/0.0  collect at /home/jovyan/work/jobs/kloudk
+  190    0.1     1          0         0         0            0             0    0.0/0.0/0.0  collect at /home/jovyan/work/jobs/kloudk
+  191    0.5     8          0         0         0            0             0    0.1/0.2/0.3  $anonfun$withThreadLocalCaptured$2 at Co
+  193    0.1     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  196    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  197    0.4     8          0         0         0            0             0    0.1/0.2/0.2  $anonfun$withThreadLocalCaptured$2 at Co
+  199    0.1     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  202    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  203    0.1     4          0         0         0            0             0    0.1/0.1/0.1  first at /home/jovyan/work/jobs/kloudkar
+  205    0.0     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+  206    0.1     4          0         0         0            0             0    0.1/0.1/0.1  count at NativeMethodAccessorImpl.java:0
+  207    0.0     4          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  209    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  210    0.2     4          0         0         0            0             0    0.1/0.1/0.2  $anonfun$withThreadLocalCaptured$2 at Co
+  211    0.1     4          0         0         0            0             0    0.1/0.1/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+  212    0.1     4          0         0         0            0             0    0.0/0.1/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+  213   12.1    16         10         0         0            0             0    1.5/3.2/4.1  $anonfun$withThreadLocalCaptured$2 at Co
+  214   13.4     1          0         0         1            0             0    2.2/2.2/2.2  $anonfun$withThreadLocalCaptured$2 at Co
+  216    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  218    0.6     1          0         1         0            0             0    0.6/0.6/0.6  $anonfun$withThreadLocalCaptured$2 at Co
+  221    0.1     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  223    0.2     5          0         0         0            0             0    0.0/0.1/0.1  overwrite at NativeMethodAccessorImpl.ja
+  224    0.2     2          0         0         0            0             0    0.2/0.2/0.2  $anonfun$withThreadLocalCaptured$2 at Co
+  225    0.4     2          0         0         0            0             0    0.4/0.4/0.4  $anonfun$withThreadLocalCaptured$2 at Co
+  226    0.4     2          0         0         0            0             0    0.1/0.2/0.2  $anonfun$withThreadLocalCaptured$2 at Co
+  228    0.2     1          0         0         0            0             0    0.1/0.1/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+  230    0.2     1          0         0         0            0             0    0.1/0.1/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+  231    0.2     1          0         0         0            0             0    0.2/0.2/0.2  overwrite at NativeMethodAccessorImpl.ja
+  232    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  234    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  235    0.0     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+  237    0.0     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+  238    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  240    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  241    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  243    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  244    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  246    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  247    0.1     2          0         0         0            0             0    0.0/0.1/0.1  $anonfun$withThreadLocalCaptured$2 at Co
+  249    0.0     1          0         0         0            0             0    0.0/0.0/0.0  $anonfun$withThreadLocalCaptured$2 at Co
+  250    0.1     2          0         0         0            0             0    0.1/0.1/0.1  collect at /home/jovyan/work/jobs/kloudk
+  252    0.0     1          0         0         0            0             0    0.0/0.0/0.0  collect at /home/jovyan/work/jobs/kloudk
+  253    0.0     1          0         0         0            0             0    0.0/0.0/0.0  first at /home/jovyan/work/jobs/kloudkar
+  254    0.1     4          0         0         0            0             0    0.1/0.1/0.1  append at NativeMethodAccessorImpl.java:

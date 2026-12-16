@@ -1,0 +1,21 @@
+# full_x3: lake.ops.run_log in warehouse_x3, read 2026-12-16T16:02:05Z after the run
+# The console capture (full_x3.txt) stops after its first two lines: the local wrapper that held
+# the docker exec connection was stopped between 15:39 and 15:56 UTC; the Spark job in the container ran on.
+# Spark app local-1797431045938: start 2026-12-16T14:24:03.688Z, end 2026-12-16T15:58:44.049Z,
+# duration 5,680.4 s (history server). Limits: memory.max=6442450944 cpu.max=400000 100000 nproc=8.
+# Container memory, read during the full rebuild at 15:39:36 UTC: memory.current 6442180608,
+# memory.peak 6442459136, memory.stat anon 4295548928, file 2001633280.
+# Container memory.events at 16:21:58 UTC (cumulative since the container started, every run):
+# max 3345951, oom 0, oom_kill 0.
+# stage | status | logged_at (UTC) | rows in scope | curated | quarantined | seconds
+events	started	2026-12-16 14:24:36.256822	NULL	NULL	NULL	NULL
+events	succeeded	2026-12-16 15:46:57.327504	323905752	322615406	1290346	4939.5
+order_lines	started	2026-12-16 15:46:58.497251	NULL	NULL	NULL	NULL
+order_lines	succeeded	2026-12-16 15:54:02.244645	15928907	15267386	661521	423.2
+corrections	started	2026-12-16 15:54:02.837382	NULL	NULL	NULL	NULL
+corrections	succeeded	2026-12-16 15:55:44.131158	5656	5649	7	100.9
+promotions	started	2026-12-16 15:55:44.415923	NULL	NULL	NULL	NULL
+promotions	succeeded	2026-12-16 15:58:43.509872	74	74	0	178.1
+# run spans from run_log (first 'started' to last 'succeeded'), seconds:
+# 20261216T142402Z-0c1b8d (full)  5647.3
+# 20261216T160607Z-f51d17 (month) 352.2  (its own clock printed 352.5 s: month_2026-03_x3.txt)

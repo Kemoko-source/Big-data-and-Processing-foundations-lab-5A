@@ -1,0 +1,29 @@
+== history_x3 (scale 3.0) started 2026-12-16T14:07:11Z
+Kloud Kart history export v2026.09  scale=3.0 (generate_x3.py)
+  2024-10-01  events so far      274,614  files      1       0s
+  2024-11-01  events so far    9,999,997  files      8      28s
+  2024-12-01  events so far   20,430,843  files     16      55s
+  2025-01-01  events so far   35,281,568  files     27      88s
+  2025-02-01  events so far   45,392,142  files     35     119s
+  2025-03-01  events so far   55,382,670  files     43     145s
+  2025-04-01  events so far   66,553,086  files     51     174s
+  2025-05-01  events so far   77,806,745  files     59     209s
+  2025-06-01  events so far   89,660,471  files     67     271s
+  2025-07-01  events so far  101,442,943  files     75     336s
+  2025-08-01  events so far  113,249,252  files  1,841     396s
+  2025-09-01  events so far  126,106,536  files  4,818     447s
+  2025-10-01  events so far  138,744,921  files  7,699     492s
+  2025-11-01  events so far  152,261,984  files  8,966     531s
+  2025-12-01  events so far  166,388,221  files  8,997     568s
+  2026-01-01  events so far  186,680,948  files  9,030     619s
+  2026-02-01  events so far  199,978,665  files  9,062     654s
+  2026-03-01  events so far  213,257,986  files  9,092     691s
+  2026-04-01  events so far  228,171,023  files  9,124     731s
+  2026-05-01  events so far  243,078,387  files  9,155     764s
+  2026-06-01  events so far  258,668,168  files  9,187     800s
+  2026-07-01  events so far  273,944,783  files  9,218     836s
+  2026-08-01  events so far  290,298,587  files  9,250     878s
+  2026-09-01  events so far  306,788,820  files  9,282     928s
+  2026-09-30  events so far  322,616,640  files  9,312     977s
+done in 978s: 9,317 Parquet files, 6.10 GB under /home/jovyan/data/history_x3
+== ended 2026-12-16T14:23:32Z exit 0

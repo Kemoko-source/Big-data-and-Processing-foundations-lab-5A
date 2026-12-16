@@ -144,12 +144,26 @@ No skew fix is in the code.
 
 ## What this survives
 
-- **3x volume:**
-  - It does not clearly survive. If write time grows with rows (an estimate, not
-    measured), the one-task month write goes from 29.2 s to about 88 s, and from 39.1 s to
-    about 117 s. That is up to two thirds of the 3-min month target for the write alone.
-    ADR-001 already estimates the month reprocess at about 7 min at 3x.
-  - Range distribution for a month run (Alternative B) is the first thing to measure then.
+- **3x volume (measured, one run, 16 Dec):**
+  - The month write did not stay one task. Month 2026-03 at 3x wrote its events in 4 tasks
+    (stage 21: 73.1 / 85.4 / 87.2 s, 1,316 MiB shuffle read;
+    `work/evidence/x3/month_2026-03_x3_stages.txt`). With a distribution mode other than
+    `none`, adaptive query execution splits or coalesces the write tasks toward
+    `spark.sql.adaptive.advisoryPartitionSizeInBytes`, measured as in-memory row size
+    (Iceberg 1.11.0 docs, spark-writes, "Controlling File Sizes"; checked 16 Dec), and a 3x
+    month is big enough to be split. At today's volume it is one task (stage 21: 29.2 s, 433
+    MiB shuffle read; `m0_month_2026-03_r3_stages.txt`, same events code and layout; the
+    final month runs have no stage report).
+  - My estimate of about 88 s for the write was measured at 87.3 s, but for the wrong
+    reason. I assumed one task taking 3x longer; it was 4 tasks, each holding less data
+    than today's one task (about 330 MiB against 433 MiB) and each taking about 3x as long.
+    That points at slower disk work with the container at its memory limit, not at data
+    size (an inference, not proven; ADR-001).
+  - The month run as a whole took 5.9 min (352.5 s; ADR-001 had estimated about 7 min), so
+    it does not survive the 3-min target. The events write is 87.3 s of it; even at zero
+    the run would take about 265 s, so no change to the write alone meets 3 min at 3x.
+    ADR-001 proposes a 3x month target of under 7 min instead, for Nana to agree. Range
+    distribution for a month run (Alternative B) is still worth measuring for margin.
 - **A promotion with ten times the usual traffic:**
   - No shuffle is keyed by promotion or customer, so no single task takes the whole
     promotion through a join or aggregation.

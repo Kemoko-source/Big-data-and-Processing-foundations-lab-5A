@@ -1,0 +1,2 @@
+# full_x3: started 2026-12-16T14:23:43Z, run_pipeline.py --full (warehouse_x3)
+# limits: memory.max=6442450944 cpu.max=400000 100000 nproc=8

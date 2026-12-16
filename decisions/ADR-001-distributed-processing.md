@@ -1,4 +1,4 @@
-# ADR-001: No cluster today. Spark in local mode answers the promotion question; the 3x decision waits for a measured 3x run
+# ADR-001: No cluster, today or at 3x. Spark in local mode answers the promotion question; at 3x I propose relaxed targets to Nana, with a cluster as the fallback
 
 - **Status:** Accepted
 - **Date:** 2026-12-16
@@ -21,6 +21,8 @@ Measured (all on this machine, pinned limits; full figures in the evidence files
 | same | same | 3x volume (each kept row 3 times; reading not tripled) | 351 of 351 equal Spark x 3 | 65.7 s (1 run); about 130 s with a true 3x read (estimate) | 1.89 GiB of 2.00 |
 | Spark full rebuild (all stages, whole curated history) | Spark container, local[4], 4 CPU / 6 GB | full history | target < 20 min | median 1,022.9 s = 17.0 min (3 warm runs); worst 17.9 min; cold 17.6 min | not measured (driver set to 4g) |
 | Spark one-month reprocess | same | 2026-03 | target < 3 min; equals the full rebuild | median 146.9 s (3 warm runs) | |
+| Spark full rebuild at 3x | same | 3x history (323.9 M events) | missed 20 min; every row reconciled | 5,647.3 s = 94.1 min (1 run) | container at its 6 GiB limit (about 4.0 GiB process, 1.9 GiB reclaimable file cache); never killed |
+| Spark one-month reprocess at 3x | same | 2026-03 at 3x | missed 3 min; every row reconciled | 352.5 s = 5.9 min (1 run) | |
 
 What the two jobs do is not the same: Spark builds the whole curated history (every event
 and order line deduplicated, clock-fixed (event times put on one clock across the two
@@ -46,9 +48,42 @@ Evidence: `runtime_report.md` and `work/evidence/final/` (final timings), `work/
 - The single-machine rewrite is evidence about scale, not the answer. It shows that the
   heaviest part of the data, the 107.9 M events, fits on the 2 GiB laptop when it is read
   well. That is why more hardware is not needed today.
-- I am not deciding 3x yet. Both paths are estimated to miss at 3x, so that decision waits
-  for a measured 3x run. I will make that run before orders pass 8,000 a day (double
-  today's volume), or earlier if a revisit trigger fires.
+- At 3x I stay on one machine in local mode and do not rent a cluster yet. The measured 3x
+  runs (16 Dec, one run each) missed both targets: 94.1 min for a full rebuild and 5.9 min
+  (352.5 s) for a month. Both targets are Nana's, so the new ones below are proposed;
+  Nana to agree.
+  - Full rebuild: proposed under 2 hours (a working morning), from under 20 min.
+    A full rebuild is the recovery path, not the routine one: updates are month runs, and a
+    month run equals the full rebuild (16 of 16 checks). A miss delays the answer rather
+    than corrupting it, because every stage commits atomically (rehearsed, 16 Dec). Nana sets
+    a quarterly budget, so a 94-min recovery does not cost her a decision.
+  - Month run: proposed under 7 min at 3x; the 3-min target stays while volume allows. No
+    single fix gets a 3x month under 3 min. The stages other than events take 130.8 s
+    (order_lines 68.9, corrections 38.0, promotions 23.9), 73 % of the 180 s on their own,
+    and even with the events write at zero the run would take about 265 s. Meeting 3 min
+    would need the whole events stage cut from 209.2 s to about 37 s (82 %).
+  - Why 7 min, in Nana's terms: a month update runs when a month's export or a Finance
+    correction arrives, about once a month plus corrections, and Adwoa waits for it before
+    she queries that month. A few more minutes once a month cost her a short wait, not a
+    day, and Nana's quarterly budget does not see them.
+  - Why 7 and not 6 or 10: it is the measured 352.5 s plus today's spread between month
+    runs (24.4 s) grown by the month's 2.4x (about 59 s), about 411 s, under 420 s. It is
+    not taken from the old straight-line estimate of about 7 min, which forecast a run
+    time rather than set a target. The margin (about 68 s) comes from one run and is
+    about the size of that expected spread, so the 7 min is confirmed only by a median
+    of 3 warm 3x month runs before Nana is asked to rely on it.
+  - Why the 3x runs slow down (an inference, not proven): in the events sort and write,
+    each task holds and spills about the same at 1x and 3x (1,120 against 1,152 MiB in
+    memory, 262 against 266 MiB to disk) but runs about 2.5x slower (median 41.5 s against
+    105.7 s). What changed is the container: at 3x it sat at its 6 GiB limit, leaving the
+    operating system little room to cache spill and shuffle files, so more of that work
+    likely went to disk. That points at disk work, not at each task's working memory.
+  - More cores: not tried. Cores are pinned at 4 for this lab, so more cores means another
+    machine; and on one machine, more tasks at once would share the same 6 GiB and its file
+    cache, which the inference above points at.
+  - Cluster: the fallback. If Nana needs a 3x month run under 3 min, or a 3x run passes
+    the proposed 7 min or 2 hours, I will run and price the smallest cluster before orders
+    pass 8,000 a day.
 
 ## Alternatives considered
 
@@ -99,13 +134,15 @@ Evidence: `runtime_report.md` and `work/evidence/final/` (final timings), `work/
   - It is the only option on the table with clear headroom beyond 3x.
 - **Why rejected:**
   - Nothing measured today needs it. Local mode meets both targets (17.0 min against
-    20 min; 146.9 s against 3 min, medians of 3 warm runs).
+    20 min; 146.9 s against 3 min, medians of 3 warm runs). At 3x it is the fallback, not
+    the first step (Decision): it is needed only if Nana keeps the 3-min month target at
+    3x, or a 3x run passes the proposed targets.
   - It has not been run or priced, so any claim that it is faster or affordable is a guess.
     Moving data across a network may also make jobs this size slower, not faster; that risk
     has not been measured.
   - It adds ongoing cost and operations work (provisioning, access, monitoring) for a client
     who needs one budget answer. As the lab reference puts it, if local mode is enough, the
-    answer is a better-written job. It stays on the table for 3x.
+    answer is a better-written job.
 
 ### Alternative D: Spark in local mode on one machine (what the pipeline uses)
 
@@ -124,8 +161,9 @@ Evidence: `runtime_report.md` and `work/evidence/final/` (final timings), `work/
   - Limit: the full rebuild has about 3 min to spare at the median (177 s) and 2.1 min in
     the worst run; the month reprocess has 33 s (`runtime_report.md`).
   - Limit: it needs 4 CPU / 6 GB, which is more than the 2 GiB laptop.
-  - Limit: at 3x it would likely miss both targets if time grows with rows (about 51 min for
-    a full rebuild and about 7 min for a month; extrapolated, not measured).
+  - Limit: at 3x it misses both original targets, measured: 94.1 min for a full rebuild
+    (5.5x today for 3x the data) and 5.9 min for a month (352.5 s, 2.4x), one run each
+    (`runtime_report.md`, "At 3x volume").
 
 ## Consequences
 
@@ -138,31 +176,42 @@ Evidence: `runtime_report.md` and `work/evidence/final/` (final timings), `work/
   - A 4 CPU / 6 GB machine or container for Spark, separate from the analyst's laptop.
   - Little margin: about 3 min on the full rebuild at the median (2.1 min in the worst run)
     and 33 s on a month reprocess (`runtime_report.md`).
-  - A measured 3x run, which has to happen before orders pass 8,000 a day.
+  - Nana's agreement to the proposed 3x targets. If she keeps 3 min for a month at 3x, a
+    cluster has to be run and priced before orders pass 8,000 a day.
+  - Slower runs at 3x: a full rebuild takes about 94 min, so a failed run costs a morning,
+    not 20 minutes, and a routine month update takes about 6 min, not under 3.
 - **What it costs the client if I am wrong:**
   - If Spark's `promotion_performance` numbers were wrong, the budget would rest on bad
     numbers. The 351-window match covers the event measures only, not the revenue side.
-  - If volume grows faster than expected, the full rebuild could miss its 20-min target
-    right when a budget is due. That delays the answer rather than corrupting it, but a
-    late answer still costs a planning cycle.
+  - If volume grows faster than expected, month runs pass 3 min before Nana has agreed the
+    3x targets, and a full rebuild at 3x (94.1 min) uses most of the proposed 2 hours.
+    That delays the answer rather than corrupting it, but a late answer still costs a
+    planning cycle.
   - If a cluster turns out to be needed at 3x, renting one costs the delay of setting it up
     and changing the master, warehouse and maintenance settings, not a rewrite of the
     transformations.
 - **What would make me revisit this:**
-  - Orders passing 8,000 a day: make the measured 3x run.
-  - A full rebuild over 20 min, or a one-month reprocess over 3 min.
+  - Nana keeping the 3-min month target for 3x volume: run and price the smallest cluster
+    before orders pass 8,000 a day.
+  - A one-month reprocess over 3 min before Nana agrees the 3x targets, or over 7 min
+    after; a full rebuild over 2 hours.
   - The rewrite's peak memory going over about 85 % of 2 GiB on real data. The simulated 3x
     run already reached 94.5 %, so the rewrite cannot be counted on at 3x.
 
 ## What this survives
 
-- **3x volume:** not settled, and this ADR does not claim it.
-  - The rewrite matched Spark at simulated 3x (351 of 351), but at 94.5 % of memory, after
-    1 run, without a tripled read, and without the order lines.
-  - The Spark full rebuild has about 3 min to spare today (median of 3 warm runs), and a
-    linear estimate (not measured) puts it near 51 min at 3x. The one-month reprocess is also estimated to go over its
-    3-min target.
-  - The measured 3x run decides between more cores, a cluster, or relaxed targets.
+- **3x volume (measured, one run each, 16 Dec):**
+  - Survives: correctness and memory. Both 3x runs reconciled every row (323,905,752
+    events = 322,615,406 curated + 1,290,346 quarantined), and no process was killed, with
+    the container at its 6 GiB limit (about 4.0 GiB process memory and 1.9 GiB file cache,
+    which the kernel can reclaim).
+  - Survives the proposed targets, if Nana agrees: 94.1 min against 2 hours and 5.9 min
+    against 7 min. One run each, so the margins (about 26 min and 68 s) are not firm.
+  - Does not survive the original targets: 94.1 min against 20 min, 5.9 min against
+    3 min. No single code change gets a 3x month under 3 min (Decision).
+  - The rewrite was not re-run at 3x. It matched Spark at simulated 3x (351 of 351), but at
+    94.5 % of memory, after 1 run, without a tripled read, and without the order lines, so
+    it still cannot be counted on.
 - **New questions beyond the promotion windows:**
   - The rewrite does not survive these. It reads only the events inside the windows, and it
     has no order lines.
@@ -174,4 +223,4 @@ Evidence: `runtime_report.md` and `work/evidence/final/` (final timings), `work/
     [Add the drill result once it has run.]
 
 ---
-AI use: The decisions, reasoning and evidence are mine. Claude drafted the Context section and the "How it would work" lines from my evidence files; a separate Claude session rewrote my reasoning in plainer language, and Claude reviewed the result and argued against weak points, which I revised.
+AI use: The decisions, reasoning and evidence are mine. Claude drafted the Context section and the "How it would work" lines from my evidence files; a separate Claude session rewrote my reasoning in plainer language, and Claude reviewed the result and argued against weak points, which I revised. For the 3x update, Claude checked the 3x evidence and set out the options; I chose the decision, and Claude drafted the edits from it.
