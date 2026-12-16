@@ -213,3 +213,6 @@ The history server: `./scripts/dc.sh --profile history up -d spark-history`, the
 The generated exports live in the Docker volume `kk05a_kk-data` and the Iceberg
 warehouse in `kk05a_kk-lake`, not in this folder: bind mounts are slow for thousands
 of small files on Windows and would distort timings.
+
+---
+AI use: Claude helped write and debug the pipeline code, built the measurement scripts and ran the measurements, drafted documents from my evidence, and reviewed my reasoning; the decisions are mine (details in each ADR's AI-use line).
