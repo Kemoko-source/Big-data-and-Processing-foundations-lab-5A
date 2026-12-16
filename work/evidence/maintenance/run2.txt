@@ -1,0 +1,19 @@
+# maintenance 2026-12-16T07:58:45Z: {'report_only': False, 'min_input_files': 5, 'expire_older_than_hours': 6.0, 'retain_last': 5, 'orphans_older_than_hours': 1.0, 'delete_orphans': False}
+# before lake.curated.events: 37 snapshots; live 30 files 1,516.8 MiB (5 under 32 MiB); referenced by any snapshot 284 files 9,650.2 MiB
+# before lake.curated.order_lines: 41 snapshots; live 24 files 88.0 MiB (24 under 32 MiB); referenced by any snapshot 129 files 482.7 MiB
+# before lake.curated.quarantine: 78 snapshots; live 6 files 23.1 MiB (6 under 32 MiB); referenced by any snapshot 49 files 335.2 MiB
+# before lake.curated.promotion_windows: 13 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 37 files 0.4 MiB
+# before lake.curated.promotion_performance: 12 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 12 files 0.2 MiB
+# before lake.ops.run_log: 190 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 190 files 0.8 MiB
+# before lake.config.event_type_map: 1 snapshots; live 4 files 0.0 MiB (4 under 32 MiB); referenced by any snapshot 4 files 0.0 MiB
+# before lake.config.bulk_buyers: 1 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 1 files 0.0 MiB
+# before lake.config.data_gaps: 1 snapshots; live 2 files 0.0 MiB (2 under 32 MiB); referenced by any snapshot 2 files 0.0 MiB
+# tag    lake.curated.events full-rebuild-2026-12-16 -> 1853104944742672369
+# tag    lake.curated.order_lines full-rebuild-2026-12-16 -> 417364274936514419
+# tag    lake.curated.quarantine full-rebuild-2026-12-16 -> 555359791488727858
+# tag    lake.curated.promotion_windows full-rebuild-2026-12-16 -> 7165392890012799159
+# tag    lake.curated.promotion_performance full-rebuild-2026-12-16 -> 9063794896129773493
+# tag    lake.curated.order_lines before-corrections-2026-12-16 -> 2050054926342175008
+# compact lake.curated.events: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.curated.events: 221 data files, 60 manifests, 32 manifest lists deleted
+pyspark.errors.exceptions.captured.IllegalArgumentException: Cannot remove orphan files with an interval less than 24 hours. Executing this procedure with a short interval may corrupt the table if other operations are happening at the same time. If you are absolutely confident that no concurrent operations will be affected by removing orphan files with such a short interval, you can use the Action API to remove orphan files with an arbitrary interval.

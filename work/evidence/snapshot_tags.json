@@ -1,0 +1,17 @@
+{
+ "about": "Snapshots that evidence files cite, tagged by jobs/maintenance.py so snapshot expiry never removes them. Add an entry when a new piece of evidence cites a snapshot id.",
+ "tags": [
+  {"table": "lake.curated.events", "tag": "full-rebuild-2026-12-16", "snapshot_id": 1853104944742672369,
+   "why": "full rebuild run 20261216T071803Z-f3c2c9; month_vs_full baseline (tests/snapshots_full.json)"},
+  {"table": "lake.curated.order_lines", "tag": "full-rebuild-2026-12-16", "snapshot_id": 417364274936514419,
+   "why": "full rebuild, after corrections; month_vs_full baseline"},
+  {"table": "lake.curated.quarantine", "tag": "full-rebuild-2026-12-16", "snapshot_id": 555359791488727858,
+   "why": "full rebuild, after corrections; month_vs_full baseline"},
+  {"table": "lake.curated.promotion_windows", "tag": "full-rebuild-2026-12-16", "snapshot_id": 7165392890012799159,
+   "why": "full rebuild; month_vs_full baseline"},
+  {"table": "lake.curated.promotion_performance", "tag": "full-rebuild-2026-12-16", "snapshot_id": 9063794896129773493,
+   "why": "full rebuild; month_vs_full baseline"},
+  {"table": "lake.curated.order_lines", "tag": "before-corrections-2026-12-16", "snapshot_id": 2050054926342175008,
+   "why": "order lines as exported, before Finance's corrections were merged (tuning/m1_full.txt): the 'before' side of what corrections changed"}
+ ]
+}

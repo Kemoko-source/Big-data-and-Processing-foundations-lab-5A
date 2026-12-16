@@ -1,0 +1,10 @@
+# maintenance 2026-12-16T07:55:41Z: {'report_only': True, 'min_input_files': 5, 'expire_older_than_hours': 24.0, 'retain_last': 5, 'orphans_older_than_hours': 72.0, 'delete_orphans': False}
+# before lake.curated.events: 37 snapshots; live 30 files 1,516.8 MiB (5 under 32 MiB); referenced by any snapshot 284 files 9,650.2 MiB
+# before lake.curated.order_lines: 41 snapshots; live 24 files 88.0 MiB (24 under 32 MiB); referenced by any snapshot 129 files 482.7 MiB
+# before lake.curated.quarantine: 78 snapshots; live 6 files 23.1 MiB (6 under 32 MiB); referenced by any snapshot 49 files 335.2 MiB
+# before lake.curated.promotion_windows: 12 snapshots; live 5 files 0.0 MiB (5 under 32 MiB); referenced by any snapshot 36 files 0.4 MiB
+# before lake.curated.promotion_performance: 12 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 12 files 0.2 MiB
+# before lake.ops.run_log: 189 snapshots; live 189 files 0.8 MiB (189 under 32 MiB); referenced by any snapshot 189 files 0.8 MiB
+# before lake.config.event_type_map: 1 snapshots; live 4 files 0.0 MiB (4 under 32 MiB); referenced by any snapshot 4 files 0.0 MiB
+# before lake.config.bulk_buyers: 1 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 1 files 0.0 MiB
+# before lake.config.data_gaps: 1 snapshots; live 2 files 0.0 MiB (2 under 32 MiB); referenced by any snapshot 2 files 0.0 MiB

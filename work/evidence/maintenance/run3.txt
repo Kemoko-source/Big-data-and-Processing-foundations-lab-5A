@@ -1,0 +1,53 @@
+# maintenance 2026-12-16T08:00:10Z: {'report_only': False, 'min_input_files': 5, 'expire_older_than_hours': 6.0, 'retain_last': 5, 'orphans_older_than_hours': 24.0, 'delete_orphans': False}
+# before lake.curated.events: 5 snapshots; live 30 files 1,516.8 MiB (5 under 32 MiB); referenced by any snapshot 63 files 3,230.3 MiB
+# before lake.curated.order_lines: 41 snapshots; live 24 files 88.0 MiB (24 under 32 MiB); referenced by any snapshot 129 files 482.7 MiB
+# before lake.curated.quarantine: 78 snapshots; live 6 files 23.1 MiB (6 under 32 MiB); referenced by any snapshot 49 files 335.2 MiB
+# before lake.curated.promotion_windows: 13 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 37 files 0.4 MiB
+# before lake.curated.promotion_performance: 12 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 12 files 0.2 MiB
+# before lake.ops.run_log: 190 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 190 files 0.8 MiB
+# before lake.config.event_type_map: 1 snapshots; live 4 files 0.0 MiB (4 under 32 MiB); referenced by any snapshot 4 files 0.0 MiB
+# before lake.config.bulk_buyers: 1 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 1 files 0.0 MiB
+# before lake.config.data_gaps: 1 snapshots; live 2 files 0.0 MiB (2 under 32 MiB); referenced by any snapshot 2 files 0.0 MiB
+# tag    lake.curated.events full-rebuild-2026-12-16 -> 1853104944742672369
+# tag    lake.curated.order_lines full-rebuild-2026-12-16 -> 417364274936514419
+# tag    lake.curated.quarantine full-rebuild-2026-12-16 -> 555359791488727858
+# tag    lake.curated.promotion_windows full-rebuild-2026-12-16 -> 7165392890012799159
+# tag    lake.curated.promotion_performance full-rebuild-2026-12-16 -> 9063794896129773493
+# tag    lake.curated.order_lines before-corrections-2026-12-16 -> 2050054926342175008
+# compact lake.curated.events: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.curated.events: 0 data files, 0 manifests, 0 manifest lists deleted
+# orphans lake.curated.events: 0 files older than 2026-12-15 08:00Z found (dry run, nothing deleted)
+# compact lake.curated.order_lines: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.curated.order_lines: 73 data files, 55 manifests, 30 manifest lists deleted
+# orphans lake.curated.order_lines: 0 files older than 2026-12-15 08:00Z found (dry run, nothing deleted)
+# compact lake.curated.quarantine: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.curated.quarantine: 34 data files, 57 manifests, 62 manifest lists deleted
+# orphans lake.curated.quarantine: 0 files older than 2026-12-15 08:00Z found (dry run, nothing deleted)
+# compact lake.curated.promotion_windows: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.curated.promotion_windows: 10 data files, 11 manifests, 6 manifest lists deleted
+# orphans lake.curated.promotion_windows: 0 files older than 2026-12-15 08:00Z found (dry run, nothing deleted)
+# compact lake.curated.promotion_performance: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.curated.promotion_performance: 6 data files, 11 manifests, 6 manifest lists deleted
+# orphans lake.curated.promotion_performance: 0 files older than 2026-12-15 08:00Z found (dry run, nothing deleted)
+# compact lake.ops.run_log: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.ops.run_log: 0 data files, 99 manifests, 146 manifest lists deleted
+# orphans lake.ops.run_log: 0 files older than 2026-12-15 08:00Z found (dry run, nothing deleted)
+# compact lake.config.event_type_map: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.config.event_type_map: 0 data files, 0 manifests, 0 manifest lists deleted
+# orphans lake.config.event_type_map: 0 files older than 2026-12-15 08:00Z found (dry run, nothing deleted)
+# compact lake.config.bulk_buyers: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.config.bulk_buyers: 0 data files, 0 manifests, 0 manifest lists deleted
+# orphans lake.config.bulk_buyers: 0 files older than 2026-12-15 08:00Z found (dry run, nothing deleted)
+# compact lake.config.data_gaps: 0 files rewritten into 0 (0.0 MiB)
+# expire  lake.config.data_gaps: 0 data files, 0 manifests, 0 manifest lists deleted
+# orphans lake.config.data_gaps: 0 files older than 2026-12-15 08:00Z found (dry run, nothing deleted)
+# after  lake.curated.events: 5 snapshots; live 30 files 1,516.8 MiB (5 under 32 MiB); referenced by any snapshot 63 files 3,230.3 MiB
+# after  lake.curated.order_lines: 11 snapshots; live 24 files 88.0 MiB (24 under 32 MiB); referenced by any snapshot 56 files 208.3 MiB
+# after  lake.curated.quarantine: 16 snapshots; live 6 files 23.1 MiB (6 under 32 MiB); referenced by any snapshot 15 files 46.2 MiB
+# after  lake.curated.promotion_windows: 7 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 27 files 0.3 MiB
+# after  lake.curated.promotion_performance: 6 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 6 files 0.1 MiB
+# after  lake.ops.run_log: 44 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 190 files 0.8 MiB
+# after  lake.config.event_type_map: 1 snapshots; live 4 files 0.0 MiB (4 under 32 MiB); referenced by any snapshot 4 files 0.0 MiB
+# after  lake.config.bulk_buyers: 1 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 1 files 0.0 MiB
+# after  lake.config.data_gaps: 1 snapshots; live 2 files 0.0 MiB (2 under 32 MiB); referenced by any snapshot 2 files 0.0 MiB
+pyspark.errors.exceptions.captured.IllegalArgumentException: Time travel option `tag` is no longer supported, use Spark built-in `versionAsOf` instead

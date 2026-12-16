@@ -1,0 +1,12 @@
+# after  lake.curated.events: 5 snapshots; live 30 files 1,516.8 MiB (5 under 32 MiB); referenced by any snapshot 63 files 3,230.3 MiB
+# after  lake.curated.order_lines: 11 snapshots; live 24 files 88.0 MiB (24 under 32 MiB); referenced by any snapshot 56 files 208.3 MiB
+# after  lake.curated.quarantine: 16 snapshots; live 6 files 23.1 MiB (6 under 32 MiB); referenced by any snapshot 15 files 46.2 MiB
+# after  lake.curated.promotion_windows: 7 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 27 files 0.3 MiB
+# after  lake.curated.promotion_performance: 6 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 6 files 0.1 MiB
+# check  lake.curated.events tag full-rebuild-2026-12-16 readable: 107,493,310 rows
+# check  lake.curated.order_lines tag full-rebuild-2026-12-16 readable: 5,089,479 rows
+# check  lake.curated.quarantine tag full-rebuild-2026-12-16 readable: 650,896 rows
+# check  lake.curated.promotion_windows tag full-rebuild-2026-12-16 readable: 370 rows
+# check  lake.curated.promotion_performance tag full-rebuild-2026-12-16 readable: 74 rows
+# check  lake.curated.order_lines tag before-corrections-2026-12-16 readable: 5,089,479 rows
+# maintenance done in 72.8 s

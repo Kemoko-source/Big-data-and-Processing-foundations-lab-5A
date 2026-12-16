@@ -1,0 +1,60 @@
+# maintenance 2026-12-16T07:56:32Z: {'report_only': False, 'min_input_files': 5, 'expire_older_than_hours': 24.0, 'retain_last': 5, 'orphans_older_than_hours': 72.0, 'delete_orphans': False}
+# before lake.curated.events: 37 snapshots; live 30 files 1,516.8 MiB (5 under 32 MiB); referenced by any snapshot 284 files 9,650.2 MiB
+# before lake.curated.order_lines: 41 snapshots; live 24 files 88.0 MiB (24 under 32 MiB); referenced by any snapshot 129 files 482.7 MiB
+# before lake.curated.quarantine: 78 snapshots; live 6 files 23.1 MiB (6 under 32 MiB); referenced by any snapshot 49 files 335.2 MiB
+# before lake.curated.promotion_windows: 12 snapshots; live 5 files 0.0 MiB (5 under 32 MiB); referenced by any snapshot 36 files 0.4 MiB
+# before lake.curated.promotion_performance: 12 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 12 files 0.2 MiB
+# before lake.ops.run_log: 189 snapshots; live 189 files 0.8 MiB (189 under 32 MiB); referenced by any snapshot 189 files 0.8 MiB
+# before lake.config.event_type_map: 1 snapshots; live 4 files 0.0 MiB (4 under 32 MiB); referenced by any snapshot 4 files 0.0 MiB
+# before lake.config.bulk_buyers: 1 snapshots; live 1 files 0.0 MiB (1 under 32 MiB); referenced by any snapshot 1 files 0.0 MiB
+# before lake.config.data_gaps: 1 snapshots; live 2 files 0.0 MiB (2 under 32 MiB); referenced by any snapshot 2 files 0.0 MiB
+# tag    lake.curated.events full-rebuild-2026-12-16 -> 1853104944742672369
+# tag    lake.curated.order_lines full-rebuild-2026-12-16 -> 417364274936514419
+# tag    lake.curated.quarantine full-rebuild-2026-12-16 -> 555359791488727858
+# tag    lake.curated.promotion_windows full-rebuild-2026-12-16 -> 7165392890012799159
+# tag    lake.curated.promotion_performance full-rebuild-2026-12-16 -> 9063794896129773493
+# tag    lake.curated.order_lines before-corrections-2026-12-16 -> 2050054926342175008
+org.apache.spark.sql.connector.catalog.CatalogNotFoundException: [CATALOG_NOT_FOUND] The catalog `curated` not found. Consider to set the SQL config "spark.sql.catalog.curated" to a catalog plugin. SQLSTATE: 42P08
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.catalogNotFoundError(QueryExecutionErrors.scala:1866)
+	at org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:717)
+# compact lake.curated.events: 0 files rewritten into 0 (0.0 MiB)
+org.apache.spark.sql.connector.catalog.CatalogNotFoundException: [CATALOG_NOT_FOUND] The catalog `curated` not found. Consider to set the SQL config "spark.sql.catalog.curated" to a catalog plugin. SQLSTATE: 42P08
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.catalogNotFoundError(QueryExecutionErrors.scala:1866)
+	at org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:717)
+# expire  lake.curated.events: 0 data files, 0 manifests, 0 manifest lists deleted
+org.apache.spark.sql.connector.catalog.CatalogNotFoundException: [CATALOG_NOT_FOUND] The catalog `curated` not found. Consider to set the SQL config "spark.sql.catalog.curated" to a catalog plugin. SQLSTATE: 42P08
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.catalogNotFoundError(QueryExecutionErrors.scala:1866)
+	at org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:717)
+# orphans lake.curated.events: 0 files older than 2026-12-13 07:56Z found (dry run, nothing deleted)
+org.apache.spark.sql.connector.catalog.CatalogNotFoundException: [CATALOG_NOT_FOUND] The catalog `curated` not found. Consider to set the SQL config "spark.sql.catalog.curated" to a catalog plugin. SQLSTATE: 42P08
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.catalogNotFoundError(QueryExecutionErrors.scala:1866)
+	at org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:717)
+# compact lake.curated.order_lines: 0 files rewritten into 0 (0.0 MiB)
+org.apache.spark.sql.connector.catalog.CatalogNotFoundException: [CATALOG_NOT_FOUND] The catalog `curated` not found. Consider to set the SQL config "spark.sql.catalog.curated" to a catalog plugin. SQLSTATE: 42P08
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.catalogNotFoundError(QueryExecutionErrors.scala:1866)
+	at org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:717)
+# expire  lake.curated.order_lines: 0 data files, 0 manifests, 0 manifest lists deleted
+org.apache.spark.sql.connector.catalog.CatalogNotFoundException: [CATALOG_NOT_FOUND] The catalog `curated` not found. Consider to set the SQL config "spark.sql.catalog.curated" to a catalog plugin. SQLSTATE: 42P08
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.catalogNotFoundError(QueryExecutionErrors.scala:1866)
+	at org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:717)
+# orphans lake.curated.order_lines: 0 files older than 2026-12-13 07:56Z found (dry run, nothing deleted)
+org.apache.spark.sql.connector.catalog.CatalogNotFoundException: [CATALOG_NOT_FOUND] The catalog `curated` not found. Consider to set the SQL config "spark.sql.catalog.curated" to a catalog plugin. SQLSTATE: 42P08
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.catalogNotFoundError(QueryExecutionErrors.scala:1866)
+	at org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:717)
+# compact lake.curated.quarantine: 0 files rewritten into 0 (0.0 MiB)
+org.apache.spark.sql.connector.catalog.CatalogNotFoundException: [CATALOG_NOT_FOUND] The catalog `curated` not found. Consider to set the SQL config "spark.sql.catalog.curated" to a catalog plugin. SQLSTATE: 42P08
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.catalogNotFoundError(QueryExecutionErrors.scala:1866)
+	at org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:717)
+# expire  lake.curated.quarantine: 0 data files, 0 manifests, 0 manifest lists deleted
+org.apache.spark.sql.connector.catalog.CatalogNotFoundException: [CATALOG_NOT_FOUND] The catalog `curated` not found. Consider to set the SQL config "spark.sql.catalog.curated" to a catalog plugin. SQLSTATE: 42P08
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.catalogNotFoundError(QueryExecutionErrors.scala:1866)
+	at org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:717)
+# orphans lake.curated.quarantine: 0 files older than 2026-12-13 07:56Z found (dry run, nothing deleted)
+org.apache.spark.sql.connector.catalog.CatalogNotFoundException: [CATALOG_NOT_FOUND] The catalog `curated` not found. Consider to set the SQL config "spark.sql.catalog.curated" to a catalog plugin. SQLSTATE: 42P08
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.catalogNotFoundError(QueryExecutionErrors.scala:1866)
+	at org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:717)
+# compact lake.curated.promotion_windows: 5 files rewritten into 1 (0.0 MiB)
+org.apache.spark.sql.connector.catalog.CatalogNotFoundException: [CATALOG_NOT_FOUND] The catalog `curated` not found. Consider to set the SQL config "spark.sql.catalog.curated" to a catalog plugin. SQLSTATE: 42P08
+	at org.apache.spark.sql.errors.QueryExecutionErrors$.catalogNotFoundError(QueryExecutionErrors.scala:1866)
+	at org.apache.spark.sql.execution.QueryExecution$.withInternalError(QueryExecution.scala:717)
+# expire  lake.curated.promotion_windows: 0 data files, 0 manifests, 0 manifest lists deleted
