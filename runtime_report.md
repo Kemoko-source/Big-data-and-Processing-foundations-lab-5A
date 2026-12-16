@@ -130,13 +130,31 @@ the hash write (one write task, attempt 6).
   cold 1,057.3 s (17.6 min).
 - One month under 3 min: yes. Median 146.9 s, worst 147.3 s (2026-03).
 - One month equals the full rebuild and touches no other month: yes (16 of 16 checks).
-- At 3x: not measured for Spark. <your conclusion: the events stage takes about 900 s of the
-  rebuild today; what 3x means for each target>
+- At 3x: not measured for Spark. The events stage is 856.5 s of the 1,022.9 s median, so
+  it decides the answer. If time grows with rows (estimate, not measured), the full rebuild
+  would take about 51 min and a month about 7 min, missing both targets; the one-task month
+  write alone would go from 29.2 s to about 88 s (ADR-004). The single-machine rewrite
+  matched Spark at simulated 3x but peaked at 1.89 of 2.00 GiB, without a tripled read.
+  Not settled: the 3x decision waits for a measured 3x run (ADR-001).
 
 ## Conclusions
 
-<your conclusions (Kemoko): is Spark justified today and at 3x; what the single-machine
-result means; what the margins mean for Nana>
+Condensed from the decisions in ADR-001, ADR-004 and ADR-005.
+
+- **Today: Spark in local mode on one machine, no cluster, no bigger laptop.** Both targets
+  hold (full rebuild median 17.0 min, month median 146.9 s). Only the Spark pipeline
+  processes the order lines, so only it answers the budget question: revenue, Finance's
+  corrected discounts and the bulk-buyer split come from there.
+- **The single-machine result is evidence about scale, not the answer.** The analyst's
+  script survives only the first 26 days (2.5 % of events) in 2 GiB; the rewrite reads all
+  107.9 M events in 39.9 s at 0.87 GiB and matches Spark on all 351 windows. Today's problem
+  is how the data is read, not the hardware. The rewrite does not process order lines.
+- **Margins:** about 3 min on the full rebuild at the median (2.1 min in the worst run) and
+  33 s on a month run. For Nana, a miss means a late answer, not a wrong one: every stage
+  commits atomically and a re-run recovers (rehearsed 16 Dec, `work/evidence/drills/`).
+- **At 3x: not settled.** Both paths are estimated to miss (Spark about 51 min and 7 min;
+  the rewrite at 94.5 % of its memory). A measured 3x run decides between more cores, a
+  cluster or relaxed targets, before orders pass 8,000 a day.
 
 ## Caveats
 
@@ -151,3 +169,6 @@ result means; what the margins mean for Nana>
   Windows host cache is not involved: data and lake are Docker volumes inside the VM).
 - Excluded runs and why: tuning attempt 5 r2 (Docker VM or laptop paused 7 min); the 15 Dec
   July month run (standby, confirmed in the Windows System log).
+
+---
+AI use: Claude built the measurement scripts, ran the measurements and drafted this report from the evidence files; the Conclusions condense the decisions and reasoning in my ADRs (ADR-001, ADR-004, ADR-005), and I checked them.

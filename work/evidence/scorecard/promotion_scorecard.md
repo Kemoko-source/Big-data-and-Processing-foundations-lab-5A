@@ -1,5 +1,7 @@
 # Promotion scorecard
 
+Built from pipeline run 20261216T105307Z-61cc01 (compare with the latest succeeded run in the run log; if it is newer, re-run the scorecard).
+
 One row per promotion. Net revenue is after discounts and Finance's corrections, with cancelled orders and the one bulk buyer left out. A normal week is the median of the same hours in up to 4 earlier weeks. Revenue, not profit: product costs are not in the data. Amounts in GHS.
 
 - Promotions: 74; earned more than a normal week: 72; earned less: 0; cannot tell: 2.

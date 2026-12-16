@@ -50,7 +50,8 @@ No skew fix is in the code.
   The one-task month write is a cost of the month layout chosen in ADR-002, and both
   runtime targets are met with it (full rebuild median 17.0 min against 20; month reprocess
   median 146.9 s against 3 min; 3 warm runs each, `runtime_report.md`).
-- Two things stay open: stage 27's cause has to be confirmed from its task list, and the
+- Two things stay open: which input files make stage 27's heavy tasks (its task list
+  shows that task time follows rows read, but not which files each task read), and the
   month write has to be re-measured at 3x, where one task writing a month is the first
   thing likely to break the month target.
 
@@ -123,7 +124,8 @@ No skew fix is in the code.
   - In a month run, the events write is one task while 3 cores wait: 29.2 s for 2026-03,
     about a fifth of the 146.9 s median month reprocess, and 39.1 s for 2026-02.
   - Stage 27 cannot finish in less than its slowest task (36.6 s, against a median of
-    0.4 s), and its cause is not confirmed.
+    0.4 s). Its slow tasks are the 25 that read 2 to 5 M rows each; which files those are
+    is not checked.
   - Stage 30's spill (33,600 MiB in memory, 7,865 MiB to disk) is a separate memory
     question; see ADR-005. Its task spread is mild (maximum 1.6 times the median).
 - **What it costs the client if I am wrong:**
@@ -134,8 +136,8 @@ No skew fix is in the code.
     figure waits.
 - **What would make me revisit this:**
   - A month reprocess over 3 min, or a full rebuild over 20 min.
-  - Stage 27's task list confirming that the old platform's month-long files set the
-    slowest tasks.
+  - Stage 27's heavy tasks growing with new data: if new-platform daily files are among
+    them (their 92.5 M rows say some are), the stage grows with each month of history.
   - A new join on `customer_id` that is not broadcast: guests (customer 0 or NULL) would
     then become a hot key.
   - Any stage's maximum task time growing much faster than its median between runs.
@@ -153,14 +155,16 @@ No skew fix is in the code.
     promotion through a join or aggregation.
   - Its extra rows land in its month, so that month's one-task write grows by them. Not
     measured.
-- **The old-platform files, if stage 27's cause is confirmed:**
-  - The stage can never be faster than the task reading the largest such file (36.6 s
-    today). In the first full rebuild, the same pattern reached 128.6 s.
-  - The old platform covers months up to July 2025 only; the storefront moved in mid-2025
-    (`data_findings.md`). No new month-long files will arrive, so this is a fixed cost of
-    the history and does not grow with new data.
-  - It does affect month reprocessing: reprocessing an old-platform month reads a whole
-    month-long folder, while a new-platform month reads daily files.
+- **Uneven input in stage 27 as the history grows:**
+  - The stage can never be faster than its heaviest task (36.6 s today, 2 to 5 M rows). In
+    the first full rebuild, the same pattern reached 128.6 s.
+  - Not settled whether this is a fixed cost of the history. The old platform covers months
+    up to July 2025 only (`data_findings.md`), so its month-long files will not grow. But
+    the 25 heavy tasks read 92.5 M rows, more than the old platform's 35.3 M, so
+    new-platform data is in them too, and that part may grow with each new month. Which
+    files each task read is not checked.
+  - Month reprocessing: reprocessing an old-platform month reads a whole month-long folder,
+    while a new-platform month reads daily files.
 
 ---
 AI use: The decisions, reasoning and evidence are mine. Claude drafted the Context section and the "How it would work" lines from my evidence files; a separate Claude session rewrote my reasoning in plainer language, and Claude reviewed the result and argued against weak points, which I revised.

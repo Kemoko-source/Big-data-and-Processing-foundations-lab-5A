@@ -94,6 +94,8 @@ the container's memory counters. A run that finishes also writes `<label>.csv`.
 | Measurement report | `runtime_report.md` |
 | Runbook | `runbooks/recovery.md` (written 16 Dec, before the first drill) |
 | Post-mortems | `postmortems/` (one per drill, after each drill) |
+| Improvement: promotion scorecard | `improvement.md`; `work/jobs/scorecard.py` writes `lake.curated.promotion_scorecard` and `work/evidence/scorecard/promotion_scorecard.md` |
+| Memo to Nana | `client_memo.md` (to come) |
 
 ## Pipeline
 
@@ -104,7 +106,7 @@ curated table or in `lake.curated.quarantine` with a reason; a failed check stop
 with a non-zero exit code. Re-running the same command is the recovery.
 
 ```bash
-./scripts/submit.sh jobs/run_pipeline.py --full                  # whole history (about 18 min)
+./scripts/submit.sh jobs/run_pipeline.py --full                  # whole history (about 17 min)
 ./scripts/submit.sh jobs/run_pipeline.py --month 2026-03         # one month (about 2.5 min)
 ./scripts/submit.sh jobs/run_pipeline.py --month 2026-03 --stages events
 ```
@@ -116,13 +118,14 @@ with a non-zero exit code. Re-running the same command is the recovery.
 | `lake.curated.quarantine` | Every row not curated, with `source_table`, `reason` and the raw row as JSON |
 | `lake.curated.promotion_windows` | Each promotion's window and its 4 comparison windows, with measures and why a window was dropped |
 | `lake.curated.promotion_performance` | One row per promotion: ratios to the median comparison window, baseline status, provisional flag, note |
+| `lake.curated.promotion_scorecard` | One row per promotion for Nana: extra net revenue, discount given, verdict, confidence (written by `jobs/scorecard.py`, not by the pipeline) |
 | `lake.ops.run_log` | One row per stage start and end, with counts and snapshot ids |
 | `lake.config.*` | Event type map, bulk buyers, data gaps (seeded by the pipeline) |
 
 ## Tests and checks
 
 ```bash
-./scripts/month_vs_full.sh 2026-03 2025-07     # one month equals the full rebuild, no other month touched
+./scripts/month_vs_full.sh 2026-03 2025-07     # straight after a full rebuild (or KEEP_FULL=1): one month equals the full rebuild, no other month touched
 ./scripts/submit.sh tests/mid_lab_checks.py before-mid-lab-change   # the mid-lab change checks
 ```
 
@@ -135,6 +138,8 @@ with a non-zero exit code. Re-running the same command is the recovery.
 ./scripts/submit.sh jobs/rollback.py lake.curated.order_lines             # list snapshots
 ./scripts/submit.sh jobs/rollback.py lake.curated.order_lines <snapshot>  # roll back (metadata only)
 ./scripts/submit.sh jobs/mid_lab_change.py              # correction_reason column, partition target (idempotent)
+./scripts/submit.sh jobs/scorecard.py                   # the promotion scorecard (after the pipeline)
+./scripts/sql.sh "SELECT * FROM lake.ops.run_log ORDER BY logged_at DESC LIMIT 8"   # one SQL statement by hand
 ```
 
 Snapshots cited by evidence are tagged from `work/evidence/snapshot_tags.json`, so expiry keeps
@@ -163,8 +168,10 @@ The history server: `./scripts/dc.sh --profile history up -d spark-history`, the
 | `scripts/setup_env.sh` | Creates `.env` from `.env.example` |
 | `scripts/dc.sh` | Docker Compose wrapper |
 | `scripts/submit.sh` | `spark-submit` a script under `work/` inside the container, with `work/jobs` on `PYTHONPATH` |
+| `scripts/sql.sh` | Runs one SQL statement against `lake` in the container (the runbook's checks) |
+| `scripts/stop_rehearsal.sh` | Stops a month run part-way and checks the recovery (rehearsal for the drills) |
 | `scripts/baseline.sh` | Runs the analyst's Pandas script under the laptop limits and records exit code, time and peak memory |
-| `data_findings.md` | Data diagnosis: findings, reconciliation, what looked wrong but is fine (draft) |
+| `data_findings.md` | Data diagnosis: findings, reconciliation, what looked wrong but is fine |
 | `work/` | Mounted in the container as `/home/jovyan/work` |
 | `work/jobs/kloudkart/session.py` | The one SparkSession builder every job uses |
 | `work/jobs/kloudkart/sources.py` | Schema contracts per export version, the file-to-contract check, explicit-schema readers |
@@ -175,11 +182,12 @@ The history server: `./scripts/dc.sh --profile history up -d spark-history`, the
 | `work/baseline/export_spark_windows.py` | Spark's window measures as CSV, for that check |
 | `work/jobs/run_pipeline.py` | The pipeline driver (`--full`, `--month`, `--stages`) |
 | `work/jobs/kloudkart/events.py`, `orders.py`, `corrections.py`, `promotions.py` | The four stages |
-| `work/jobs/kloudkart/tables.py` | Every table's DDL, added columns, partition target, write order, seeds |
+| `work/jobs/kloudkart/tables.py` | Every table's DDL, added columns, partition target, write order, seeds, current snapshot id |
 | `work/jobs/kloudkart/runlog.py` | Writes `lake.ops.run_log` |
 | `work/jobs/maintenance.py` | Table maintenance: tag, compact, expire, orphans |
 | `work/jobs/rollback.py` | List a table's snapshots; roll back to one |
 | `work/jobs/mid_lab_change.py` | Applies the mid-lab change request; proves it is metadata only |
+| `work/jobs/scorecard.py` | The promotion scorecard (the improvement) |
 | `work/tests/month_vs_full.py`, `scripts/month_vs_full.sh` | Single-month vs full-rebuild test |
 | `work/tests/mid_lab_checks.py` | The four checks after the mid-lab change |
 | `work/tools/stage_report.py` | Stage and task summary of one application from the history server |
@@ -194,6 +202,10 @@ The history server: `./scripts/dc.sh --profile history up -d spark-history`, the
 | `work/evidence/mid_lab/README.md` | The mid-lab change: applied, checked, reverted to months |
 | `work/evidence/layout/` | Month vs day layout measurement |
 | `work/evidence/final/` | Final cold and warm timings |
+| `work/evidence/drills/` | Stop rehearsals before the drills |
+| `work/evidence/scorecard/` | The scorecard page and its run log |
+| `improvement.md` | The improvement: what it fixes, how it was checked, time taken |
+| `runbooks/recovery.md` | Recovery runbook |
 | `work/evidence/snapshot_tags.json` | Snapshots kept by tag (cited by evidence) |
 | `work/evidence/generation/` | Generator logs with timings (`dev.log`, `history.log`) |
 | `work/evidence/diagnosis/inventory_*.txt` | Inventory of the dev copy and the full history |

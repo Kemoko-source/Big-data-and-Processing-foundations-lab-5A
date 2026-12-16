@@ -3,6 +3,11 @@
     month_vs_full.py snapshot <json>
         Record the current snapshot id of events, order_lines, quarantine and the two
         promotion tables.
+    month_vs_full.py snapshot-full <json>
+        The same, but first check that the tables come from a full rebuild: the latest run
+        in lake.ops.run_log must be a full run whose four stages all succeeded. Otherwise
+        the "full rebuild" snapshots would be some month run's, and the test would compare
+        a month run with itself. Records that run's run_id too.
     month_vs_full.py compare <YYYY-MM> <full.json> <before.json>
         After `run_pipeline.py --month YYYY-MM`, compare that month with the full rebuild:
           1. contents: rows of month M now vs rows of month M in the full-rebuild snapshot
@@ -68,8 +73,21 @@ def files(spark: SparkSession, table: str, snapshot: int | None) -> DataFrame:
 def main() -> int:
     spark = build_spark("month-vs-full")
     mode = sys.argv[1]
-    if mode == "snapshot":
+    if mode in ("snapshot", "snapshot-full"):
         ids = {t: tables.current_snapshot_id(spark, t) for t in (*TIME_COLUMN, *WHOLE_TABLES)}
+        if mode == "snapshot-full":
+            last = spark.sql(f"""
+                SELECT run_id, mode, count_if(status = 'succeeded') AS ok
+                FROM {tables.RUN_LOG}
+                WHERE run_id = (SELECT max_by(run_id, logged_at) FROM {tables.RUN_LOG})
+                GROUP BY run_id, mode""").first()
+            if last is None or last.mode != "full" or last.ok != 4:
+                print(f"# FAIL setup: the latest run is {last and (last.run_id, last.mode)}, "
+                      "not a full rebuild with 4 succeeded stages; run "
+                      "run_pipeline.py --full first, or KEEP_FULL=1 to reuse saved snapshots")
+                spark.stop()
+                return 1
+            ids["full_run_id"] = last.run_id
         with open(sys.argv[2], "w") as out:
             json.dump(ids, out, indent=1)
         print(f"# snapshots {ids}")

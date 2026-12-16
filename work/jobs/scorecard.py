@@ -66,6 +66,7 @@ def build(spark):
                         F.coalesce("discount_given_ghs", F.lit(0).cast("decimal(18,2)")).alias("discount_given_ghs"),
                         verdict.alias("verdict"), confidence.alias("confidence"),
                         F.col("note"),
+                        F.col("run_id").alias("pipeline_run_id"),
                         F.col("check_net_ghs"))
                 .orderBy("starts_at"))
 
@@ -83,8 +84,12 @@ def money(v) -> str:
 
 def write_report(rows) -> None:
     firm = [r for r in rows if r.confidence == "firm"]
+    run_ids = sorted({r.pipeline_run_id for r in rows})
     lines = [
         "# Promotion scorecard",
+        "",
+        f"Built from pipeline run {', '.join(run_ids)} (compare with the latest succeeded run "
+        "in the run log; if it is newer, re-run the scorecard).",
         "",
         "One row per promotion. Net revenue is after discounts and Finance's corrections, with "
         "cancelled orders and the one bulk buyer left out. A normal week is the median of the "
@@ -118,8 +123,8 @@ def main() -> None:
     scorecard.drop("check_net_ghs").writeTo(SCORECARD).using("iceberg").createOrReplace()
     write_report(rows)
     written = spark.table(SCORECARD).count()
-    print(f"# {SCORECARD}: {written} rows, snapshot {tables.current_snapshot_id(spark, SCORECARD)}; "
-          f"report {REPORT}")
+    print(f"# {SCORECARD}: {written} rows, snapshot {tables.current_snapshot_id(spark, SCORECARD)}, "
+          f"from pipeline run {sorted({r.pipeline_run_id for r in rows})}; report {REPORT}")
     for verdict, n in sorted({r.verdict: sum(x.verdict == r.verdict for x in rows) for r in rows}.items()):
         print(f"#   {n:3d}  {verdict}")
     spark.stop()

@@ -136,8 +136,8 @@ Steps:
    rollback is needed.
 5. **Check:** exit code 0; every stage of the new `run_id` has `started` then `succeeded` in
    `run_log`; and the curated and quarantined counts match the last good run of the same
-   mode (for a full rebuild, the counts in ADR-003). For a month run, also run
-   `./scripts/month_vs_full.sh <month>`.
+   mode (for a full rebuild, the counts in ADR-003). For a month run, also do the month
+   check in section 5, step 4.
 6. Tell Adwoa the tables are good again, and write the post-mortem (section 7).
 
 Clean-up of what the failed run left:
@@ -180,10 +180,10 @@ Steps:
 5. If it is a rename or a new field: add a new contract in `sources.py` for files from this
    export on, rather than editing the old one, so the earlier files still match their own
    contract. Map the renamed column to the existing name.
-6. Check the change does not alter the numbers: run the month that holds the new file, then
-   `./scripts/month_vs_full.sh` for that month and for one month the change does not touch.
-   Every stage must reconcile, and promotion_performance for windows outside the new month
-   must not change.
+6. Check the change does not alter the numbers: run a full rebuild (so the new contract is
+   used everywhere), then `./scripts/month_vs_full.sh <new month> <a month the change does
+   not touch>`. Every stage must reconcile, and promotion_performance for windows outside
+   the new month must not change.
 7. Tell Adwoa: the tables are correct up to the previous export; the newest export is held
    until its format is confirmed, and you will tell her when it is in.
 
@@ -262,7 +262,7 @@ delivery (ask for a re-send).
 
 ```bash
 ./scripts/submit.sh jobs/run_pipeline.py --month 2026-03
-./scripts/month_vs_full.sh 2026-03          # one month equals the full rebuild, no other month touched
+KEEP_FULL=1 ./scripts/month_vs_full.sh 2026-03   # optional proof: re-runs the month, compares with the last full rebuild
 ```
 
 Fact: a month run replaces only that month's files; the promotion tables are recomputed for
@@ -276,8 +276,14 @@ Steps and checks:
    files, so it may take longer (ADR-004).
 3. Check: exit code 0, and all four stages of the new `run_id` show `started` then
    `succeeded` in `run_log` with mode `month` and the right month.
-4. Only after the run has finished, run `month_vs_full.sh` for the month. It must pass: the
-   month equals the full rebuild and no other month's files changed.
+4. To prove the month is right, after the run has finished: `KEEP_FULL=1
+   ./scripts/month_vs_full.sh <month>`. It runs the month again itself (another 2.5 min)
+   and checks that the month equals the last full rebuild and that no other month's files
+   changed. It compares with the snapshots saved at that full rebuild
+   (`work/evidence/tests/snapshots_full.json`), so it is only valid while no new export
+   files for the month have arrived since, and until maintenance expires those snapshots
+   (after 24 hours, unless tagged). Without `KEEP_FULL=1` it refuses unless the latest run
+   in `run_log` is a full rebuild. Otherwise, run a full rebuild first.
 5. If it fails, do not run another month on top of it. Treat it as section 4.3.
 
 ## 6. Roll a table back
